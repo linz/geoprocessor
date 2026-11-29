@@ -49,6 +49,11 @@ updates:
       default-days: 15
     commit-message:
       prefix: build(deps)
+    ignore:
+      # botocore (via boto3 and moto) requires python-dateutil<3, so newer versions are unresolvable.
+      # Remove once botocore allows python-dateutil 3+.
+      - dependency-name: python-dateutil
+        versions: [">=3"]
     groups:
       uv-minor-and-patch:
         applies-to: version-updates
