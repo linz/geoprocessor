@@ -65,6 +65,7 @@ HUMAN_READABLE_REGIONS = {
     "wellington": "Wellington",
     "west-coast": "West Coast",
     "chatham-islands": "Chatham Islands",
+    "offshore-islands": "Offshore Islands",
 }
 
 LIFECYCLE_SUFFIXES = {
