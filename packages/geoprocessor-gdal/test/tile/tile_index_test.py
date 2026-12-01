@@ -75,7 +75,7 @@ def test_get_mapsheet_offset(subtests: SubTests) -> None:
             assert map_sheet_offset == origin
 
 
-def test_get_chatham_mapsheet_offset(subtests: SubTests) -> None:
+def test_get_lookup_sheet_chatham(subtests: SubTests) -> None:
     for sheet_data in CHATHAM_SHEET_DATA:
         sheet_code = sheet_data["code"]
         chatham_sheet_offset = get_lookup_sheet(sheet_code, EpsgNumber.CITM_2000).origin
