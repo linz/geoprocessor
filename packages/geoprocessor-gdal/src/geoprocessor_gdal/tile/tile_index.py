@@ -101,7 +101,8 @@ CAMPBELL_ISLAND_SHEETS: dict[str, LookupSheet] = {
 
 # The Antipodes Island and Bounty Islands Topo25 mapsheets (EPSG:3790, NZGD2000 / Antipodes Islands TM 2000),
 # 1:25k sheets (12,000m x 18,000m), far apart and not aligned to a common grid.
-# Reference: NZ Antipodes and Bounty Is Topo 25 Map Sheets, https://data.linz.govt.nz/layer/50972-nz-antipodes-and-bounty-is-topo-25-map-sheets/
+# Reference:
+# https://data.linz.govt.nz/layer/50972-nz-antipodes-and-bounty-is-topo-25-map-sheets/
 ANTIPODES_BOUNTY_ISLANDS_SHEETS: dict[str, LookupSheet] = {
     "AI01": LookupSheet(Point(x=3_478_000, y=4_503_000), scale=25_000),  # Antipodes Island
     "BI01": LookupSheet(Point(x=3_497_000, y=4_717_000), scale=25_000),  # Bounty Islands
