@@ -84,7 +84,7 @@ def test_get_lookup_sheet_chatham(subtests: SubTests) -> None:
             assert chatham_sheet_offset == origin
 
 
-def test_get_chatham_mapsheet_offset_unknown_sheet() -> None:
+def test_get_lookup_sheet_chatham_unknown_sheet() -> None:
     with pytest.raises(ValueError, match="Unknown map sheet CI99 for EPSG:3793"):
         get_lookup_sheet("CI99", EpsgNumber.CITM_2000)
 
