@@ -35,6 +35,15 @@ class Bounds(NamedTuple):
     size: Size
 
 
+class LookupSheet(NamedTuple):
+    """A map sheet in a lookup based grid (Chatham and offshore islands)"""
+
+    origin: Point
+    """Top left point of the sheet, in the grid's CRS"""
+    scale: int = GRID_SIZE_MAX
+    """Map scale of the sheet: 50_000 (Topo50, 24,000m x 36,000m) or 25_000 (Topo25, 12,000m x 18,000m)"""
+
+
 # The six Chatham Islands Topo50 mapsheets (EPSG:3793, NZGD2000 / Chatham Islands TM 2000), laid
 # out on the same 24,000m x 36,000m 1:50k grid as the mainland sheets, with a different origin
 # and layout of sheet codes. The following sheet codes are used:
@@ -50,14 +59,76 @@ class Bounds(NamedTuple):
 #               +------+
 # Reference:
 # https://data.linz.govt.nz/layer/50089-nz-chatham-island-linz-map-sheets-topo-150k/
-CHATHAM_SHEET_ORIGINS: dict[str, Point] = {
-    "CI01": Point(x=3_458_000, y=5_176_000),  # Point Somes
-    "CI02": Point(x=3_482_000, y=5_176_000),  # Cape Young
-    "CI03": Point(x=3_506_000, y=5_176_000),  # Kaingaroa
-    "CI04": Point(x=3_482_000, y=5_140_000),  # Waitangi
-    "CI05": Point(x=3_506_000, y=5_140_000),  # Owenga
-    "CI06": Point(x=3_506_000, y=5_104_000),  # Pitt Island (Rangiauria)
+CHATHAM_SHEETS: dict[str, LookupSheet] = {
+    "CI01": LookupSheet(Point(x=3_458_000, y=5_176_000)),  # Point Somes
+    "CI02": LookupSheet(Point(x=3_482_000, y=5_176_000)),  # Cape Young
+    "CI03": LookupSheet(Point(x=3_506_000, y=5_176_000)),  # Kaingaroa
+    "CI04": LookupSheet(Point(x=3_482_000, y=5_140_000)),  # Waitangi
+    "CI05": LookupSheet(Point(x=3_506_000, y=5_140_000)),  # Owenga
+    "CI06": LookupSheet(Point(x=3_506_000, y=5_104_000)),  # Pitt Island (Rangiauria)
 }
+
+# The four Auckland Islands Topo50 mapsheets (EPSG:3788, NZGD2000 / Auckland Islands TM 2000):
+# +------+------+
+# | AK01 | AK02 |
+# +------+------+
+# | AK03 | AK04 |
+# +------+------+
+# EPSG:3788 is shared with the Snares Islands / Tini Heke (`SNARES_ISLANDS_SHEETS`), so both go into one grid.
+# Reference:
+# https://data.linz.govt.nz/layer/50950-nz-auckland-island-topo-50-map-sheets/
+AUCKLAND_ISLANDS_SHEETS: dict[str, LookupSheet] = {
+    "AK01": LookupSheet(Point(x=3_485_000, y=4_418_000)),  # Disappointment Island
+    "AK02": LookupSheet(Point(x=3_509_000, y=4_418_000)),  # Port Ross
+    "AK03": LookupSheet(Point(x=3_485_000, y=4_382_000)),  # Carnley Harbour
+    "AK04": LookupSheet(Point(x=3_509_000, y=4_382_000)),  # Cape Bennett
+}
+
+# The single Snares Islands / Tini Heke Topo25 mapsheet (EPSG:3788, NZGD2000 / Auckland Islands TM 2000),
+# a 1:25k sheet (12,000m x 18,000m), sharing the Auckland Islands' projection and grid.
+# Reference:
+# https://data.linz.govt.nz/layer/50887-nz-snares-island-tini-heke-topo-25-map-sheets/
+SNARES_ISLANDS_SHEETS: dict[str, LookupSheet] = {
+    "SI01": LookupSheet(Point(x=3_536_000, y=4_686_000), scale=25_000),  # Snares Islands
+}
+
+# The single Campbell Island / Motu Ihupuku Topo50 mapsheet (EPSG:3789, NZGD2000 / Campbell Island TM 2000).
+# Reference:
+# https://data.linz.govt.nz/layer/50924-nz-campbell-is-motu-ihupuku-topo-50-map-sheets/
+CAMPBELL_ISLAND_SHEETS: dict[str, LookupSheet] = {
+    "CM01": LookupSheet(Point(x=3_497_000, y=4_195_000)),  # Campbell Island
+}
+
+# The Antipodes Island and Bounty Islands Topo25 mapsheets (EPSG:3790, NZGD2000 / Antipodes Islands TM 2000),
+# 1:25k sheets (12,000m x 18,000m), far apart and not aligned to a common grid.
+# Reference:
+# https://data.linz.govt.nz/layer/50972-nz-antipodes-and-bounty-is-topo-25-map-sheets/
+ANTIPODES_BOUNTY_ISLANDS_SHEETS: dict[str, LookupSheet] = {
+    "AI01": LookupSheet(Point(x=3_478_000, y=4_503_000), scale=25_000),  # Antipodes Island
+    "BI01": LookupSheet(Point(x=3_497_000, y=4_717_000), scale=25_000),  # Bounty Islands
+}
+
+# The five Kermadec Islands Topo25 mapsheets (EPSG:3791, NZGD2000 / Raoul Island TM 2000),
+# 1:25k sheets (12,000m x 18,000m), scattered rather than on a regular grid.
+# KI02 (Meyer Islands) overlaps KI01 (Raoul Island); LDS names it "KI02ptKI01" but tile names use "KI02".
+# Reference:
+# https://data.linz.govt.nz/layer/50899-nz-kermadec-is-topo-25-map-sheets/
+KERMADEC_ISLANDS_SHEETS: dict[str, LookupSheet] = {
+    "KI01": LookupSheet(Point(x=3_501_000, y=6_771_000), scale=25_000),  # Raoul Island
+    "KI02": LookupSheet(Point(x=3_509_000, y=6_771_000), scale=25_000),  # Meyer Islands
+    "KI03": LookupSheet(Point(x=3_454_000, y=6_664_000), scale=25_000),  # Macauley Island
+    "KI04": LookupSheet(Point(x=3_442_000, y=6_628_000), scale=25_000),  # Curtis Island
+    "KI05": LookupSheet(Point(x=3_411_000, y=6_542_000), scale=25_000),  # Esperance Rock
+}
+
+LOOKUP_GRIDS: dict[int, dict[str, LookupSheet]] = {
+    EpsgNumber.CITM_2000: CHATHAM_SHEETS,
+    EpsgNumber.AKTM_2000: {**AUCKLAND_ISLANDS_SHEETS, **SNARES_ISLANDS_SHEETS},
+    EpsgNumber.CATM_2000: CAMPBELL_ISLAND_SHEETS,
+    EpsgNumber.AITM_2000: ANTIPODES_BOUNTY_ISLANDS_SHEETS,
+    EpsgNumber.RITM_2000: KERMADEC_ISLANDS_SHEETS,
+}
+"""Map sheets of the grids that are looked up rather than calculated, by EPSG code"""
 
 # Ranges of valid sheet columns for each mainland Topo50 sheet row. Keys are the row letters, and
 # values are ranges between which there are valid sheets. For example "AS": [(21, 22), (24, 24)]
@@ -138,32 +209,32 @@ def get_bounds_from_name(tile_name: str, target_epsg: int = EpsgNumber.NZTM_2000
 
     Args:
         tile_name: the tile name as `sheetCode_gridSize_tileId`
-        target_epsg: EPSG code of the mapsheet grid for the tile.
-            `EpsgNumber.NZTM_2000` (2193) and `EpsgNumber.CITM_2000` (3793) are supported
+        target_epsg: EPSG code of the mapsheet grid for the tile, either
+            `EpsgNumber.NZTM_2000` (2193) or one of the `LOOKUP_GRIDS` (Chatham and offshore islands)
 
     Returns:
         a `Bounds` object
     """
+    sheet_code = tile_name.split("_")[0]
+
     if target_epsg == EpsgNumber.NZTM_2000:
-        get_offset = get_mapsheet_offset
-    elif target_epsg == EpsgNumber.CITM_2000:
-        get_offset = get_chatham_mapsheet_offset
+        origin = get_mapsheet_offset(sheet_code)
+        sheet_size = Size(SHEET_WIDTH, SHEET_HEIGHT)
+    elif target_epsg in LOOKUP_GRIDS:
+        sheet = get_lookup_sheet(sheet_code, target_epsg)
+        origin = sheet.origin
+        sheet_size = get_sheet_size(sheet)
     else:
         raise ValueError(
             f"Unsupported target EPSG:{target_epsg} for mapsheet lookup. "
-            f"Supported: {EpsgNumber.NZTM_2000}, {EpsgNumber.CITM_2000}"
+            f"Supported: {EpsgNumber.NZTM_2000}, {', '.join(str(epsg) for epsg in LOOKUP_GRIDS)}"
         )
 
-    # check for 50k imagery
+    # check for 50k imagery, ie the whole sheet
     if re.match(r"^[A-Z]{2}\d{2}$", tile_name):
-        origin = get_offset(tile_name)
-        return Bounds(
-            Point(x=origin.x, y=origin.y),
-            Size(SHEET_WIDTH, SHEET_HEIGHT),
-        )
+        return Bounds(Point(x=origin.x, y=origin.y), sheet_size)
 
     name_parts = tile_name.split("_")
-    map_sheet = name_parts[0]
     # should be in [10_000, 5_000, 2_000, 1_000, 500]
     grid_size = int(name_parts[1])
 
@@ -173,7 +244,6 @@ def get_bounds_from_name(tile_name: str, target_epsg: int = EpsgNumber.NZTM_2000
         x = int(name_parts[2][-3:])
         y = int(name_parts[2][:3])
 
-    origin = get_offset(map_sheet)
     tile_offset = get_tile_offset(grid_size=grid_size, x=x, y=y)
     return Bounds(
         Point(x=origin.x + tile_offset.point.x, y=origin.y - tile_offset.point.y),
@@ -225,23 +295,45 @@ def get_mapsheet_offset(sheet_code: str) -> Point:
     return Point(x=SHEET_WIDTH * x + SHEET_ORIGIN_LEFT, y=SHEET_ORIGIN_TOP - SHEET_HEIGHT * y)
 
 
-def get_chatham_mapsheet_offset(sheet_code: str) -> Point:
-    """Look up the origin point for a Chatham Islands mapsheet code.
+def get_lookup_sheet(sheet_code: str, target_epsg: int) -> LookupSheet:
+    """Look up a map sheet in one of the `LOOKUP_GRIDS` (Chatham and offshore islands).
 
     Args:
-        sheet_code: Chatham Islands topo 50 map sheet code eg "CI06"
+        sheet_code: map sheet code eg "CI06", only the first 4 characters are used
+        target_epsg: EPSG code of the grid, eg `EpsgNumber.CITM_2000`
 
     Returns:
-        Point: The top left point of the mapsheet, in EPSG:3793
+        the `LookupSheet`, with its top left point in the grid's CRS
+
+    Raises:
+        ValueError: if `sheet_code` is not a sheet of that grid.
 
     Example:
-        >>> get_chatham_mapsheet_offset("CI06")
+        >>> get_lookup_sheet("CI06", EpsgNumber.CITM_2000).origin
         Point(x=3506000, y=5104000)
     """
-    origin = CHATHAM_SHEET_ORIGINS.get(sheet_code[:4])
-    if origin is None:
-        raise ValueError(f"Unknown Chatham Islands map sheet: {sheet_code}. Known sheets: {sorted(CHATHAM_SHEET_ORIGINS)}")
-    return origin
+    sheets = LOOKUP_GRIDS[target_epsg]
+    sheet = sheets.get(sheet_code[:4])
+    if sheet is None:
+        raise ValueError(f"Unknown map sheet {sheet_code} for EPSG:{target_epsg}. Known sheets: {sorted(sheets)}")
+    return sheet
+
+
+def get_sheet_size(sheet: LookupSheet) -> Size:
+    """Get the size of a map sheet from its scale.
+
+    Args:
+        sheet: the map sheet
+
+    Returns:
+        24,000m x 36,000m for Topo50 (1:50k) sheets, 12,000m x 18,000m for Topo25 (1:25k) sheets
+
+    Example:
+        >>> get_sheet_size(LookupSheet(Point(0, 0), scale=25_000))
+        Size(width=12000.0, height=18000.0)
+    """
+    scale = sheet.scale / GRID_SIZE_MAX
+    return Size(width=SHEET_WIDTH * scale, height=SHEET_HEIGHT * scale)
 
 
 def get_tile_offset(grid_size: int, x: int, y: int) -> Bounds:
