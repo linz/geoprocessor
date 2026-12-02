@@ -1,0 +1,64 @@
+{
+  "type": "Collection",
+  "stac_version": "1.0.0",
+  "id": "01HSNAPSHOTHILLSHADE00000000",
+  "title": "New Zealand 8m DEM Hillshade",
+  "description": "Hillshade generated from the New Zealand Contour-Derived 8m DEM using GDAL’s default hillshading parameters of 315˚ azimuth and 45˚ elevation angle.",
+  "license": "CC-BY-4.0",
+  "links": [
+    {
+      "rel": "self",
+      "href": "./collection.json",
+      "type": "application/json"
+    },
+    {
+      "href": "./BQ31_5000_0101.json",
+      "rel": "item",
+      "type": "application/geo+json",
+      "file:checksum": "1220874b1e95d78ae9db51a8f86143753b5f98e711687ad68339563d6c88ddaaccf3"
+    },
+    {
+      "href": "./BQ31_5000_0102.json",
+      "rel": "item",
+      "type": "application/geo+json",
+      "file:checksum": "12208405cdb527d6f258761287bcc0a96fa6f563feb16329beae984b159d29669799"
+    }
+  ],
+  "providers": [
+    {
+      "name": "Toitū Te Whenua Land Information New Zealand",
+      "roles": [
+        "host",
+        "processor"
+      ]
+    }
+  ],
+  "linz:lifecycle": "completed",
+  "linz:geospatial_category": "dem-hillshade",
+  "linz:region": "new-zealand",
+  "linz:security_classification": "unclassified",
+  "linz:slug": "new-zealand",
+  "gsd": 8.0,
+  "created": "2024-01-01T00:00:00Z",
+  "updated": "2024-01-01T00:00:00Z",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          1750000.0,
+          5899000.0,
+          1752000.0,
+          5900000.0
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2023-02-01T00:00:00Z",
+          "2023-02-03T00:00:00Z"
+        ]
+      ]
+    }
+  }
+}
