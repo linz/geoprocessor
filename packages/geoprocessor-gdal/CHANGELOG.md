@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/linz/geoprocessor/compare/geoprocessor-gdal-v1.1.0...geoprocessor-gdal-v1.2.0) (2026-12-02)
+
+
+### Features
+
+* offshore island map sheet grids and region TDE-2267 ([#1767](https://github.com/linz/geoprocessor/issues/1767)) ([3e4a53a](https://github.com/linz/geoprocessor/commit/3e4a53a46225520b1852134100a99ad64c019ed7))
+
 ## [1.1.0](https://github.com/linz/geoprocessor/compare/geoprocessor-gdal-v1.0.0...geoprocessor-gdal-v1.1.0) (2026-11-25)
 
 
