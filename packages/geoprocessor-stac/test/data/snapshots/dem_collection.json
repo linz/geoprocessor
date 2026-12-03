@@ -1,0 +1,71 @@
+{
+  "type": "Collection",
+  "stac_version": "1.0.0",
+  "id": "01HSNAPSHOTDEM00000000000000",
+  "title": "Hawke's Bay LiDAR 1m DEM (2023)",
+  "description": "Digital Elevation Model within the Hawke's Bay region captured in 2023.",
+  "license": "CC-BY-4.0",
+  "links": [
+    {
+      "rel": "self",
+      "href": "./collection.json",
+      "type": "application/json"
+    },
+    {
+      "href": "./BQ31_5000_0101.json",
+      "rel": "item",
+      "type": "application/geo+json",
+      "file:checksum": "12206d33be7512b742bc6caf8ab8e0c7de3f8a848b1317f212b0bf38f6bac16a101c"
+    },
+    {
+      "href": "./BQ31_5000_0102.json",
+      "rel": "item",
+      "type": "application/geo+json",
+      "file:checksum": "122072546a882abce03713ab9ef7c82251641cd0cefc6449b71c9bbaee8039bbb539"
+    }
+  ],
+  "providers": [
+    {
+      "name": "Toitū Te Whenua Land Information New Zealand",
+      "roles": ["host", "processor"]
+    },
+    {
+      "name": "Aerial Surveys",
+      "roles": ["producer"]
+    },
+    {
+      "name": "Hawke's Bay Regional Council",
+      "roles": ["licensor"]
+    }
+  ],
+  "linz:lifecycle": "completed",
+  "linz:geospatial_category": "dem",
+  "linz:region": "hawkes-bay",
+  "linz:security_classification": "unclassified",
+  "linz:slug": "hawkes-bay_2023",
+  "gsd": 1.0,
+  "created": "2024-01-01T00:00:00Z",
+  "updated": "2024-01-01T00:00:00Z",
+  "extent": {
+    "spatial": {
+      "bbox": [[1750000.0, 5899000.0, 1752000.0, 5900000.0]]
+    },
+    "temporal": {
+      "interval": [["2023-02-01T00:00:00Z", "2023-02-03T00:00:00Z"]]
+    }
+  },
+  "assets": {
+    "capture_area": {
+      "href": "./capture-area.geojson",
+      "title": "Capture area",
+      "description": "Boundary of the total capture area for this collection. Excludes nodata areas in the source data. Geometries are simplified.",
+      "type": "application/geo+json",
+      "roles": ["metadata"],
+      "file:checksum": "1220a0fc5a192d65d60579f9c7c14074e709e3902a5d21c76eb9458587fb37b0b6ce",
+      "file:size": 209
+    }
+  },
+  "stac_extensions": [
+    "https://stac-extensions.github.io/file/v2.0.0/schema.json"
+  ]
+}
