@@ -14,7 +14,7 @@ from geoprocessor_stac.imagery.collection_context import CollectionContext
 from geoprocessor_stac.imagery.constants import (
     ANCILLARY_AERIAL_PHOTOS,
     ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS,
-    API_KEY,
+    BASEMAPS_API_KEY,
     BASEMAPS_TILES_URL,
     DATA_CATEGORIES,
     DATA_DOMAINS,
@@ -557,14 +557,14 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
             [
                 {
                     "rel": "xyz",
-                    "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/{{z}}/{{x}}/{{y}}.webp?api=<API_KEY>",
+                    "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/{{z}}/{{x}}/{{y}}.webp?api={BASEMAPS_API_KEY}",
                     "type": "image/webp",
                     "title": "Basemaps XYZ (WebMercatorQuad)",
                 },
                 {
                     "rel": "wmts",
                     "type": "application/xml",
-                    "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/WMTSCapabilities.xml?api=<API_KEY>",
+                    "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/WMTSCapabilities.xml?api={BASEMAPS_API_KEY}",
                     "wmts:layer": layer,
                     "wmts:encoding": "rest",
                     "title": "Basemaps WMTS (WebMercatorQuad)",
@@ -572,7 +572,7 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
                 {
                     "rel": "wmts",
                     "type": "application/xml",
-                    "href": f"{BASEMAPS_TILES_URL}/{layer}/NZTM2000Quad/WMTSCapabilities.xml?api=<API_KEY>",
+                    "href": f"{BASEMAPS_TILES_URL}/{layer}/NZTM2000Quad/WMTSCapabilities.xml?api={BASEMAPS_API_KEY}",
                     "wmts:layer": layer,
                     "wmts:encoding": "rest",
                     "title": "Basemaps WMTS (NZTM2000Quad)",

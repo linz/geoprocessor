@@ -102,7 +102,8 @@ def create_collection(
         )
 
     if collection.stac["linz:geospatial_category"] in BASEMAPS_CATEGORIES:
-        add_basemaps_links()
+        collection.add_basemaps_links()
+
     return collection
 
 
