@@ -21,9 +21,7 @@ COASTAL = "coastal"
 
 # BASEMAPS
 BASEMAPS_TILES_URL = "https://basemaps.linz.govt.nz/v1/tiles"
-BASEMAPS_API_KEY = "<API_KEY>"  # TODO: replace with developer key from Basemaps team
-# Categories that have an equivalent Basemaps service (RGB imagery only, no near-infrared)
-# TODO: confirm scanned and ancillary
+BASEMAPS_API_KEY = "d01m8md2xa9fhj49e2v49pwynfm"
 BASEMAPS_CATEGORIES = {
     URBAN_AERIAL_PHOTOS,
     RURAL_AERIAL_PHOTOS,
