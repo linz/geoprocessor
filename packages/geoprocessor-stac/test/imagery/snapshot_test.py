@@ -224,4 +224,3 @@ def test_snapshot_resupply(tmp_path: Path) -> None:
     assert collection.stac["id"] == context.collection_id
     assert_matches_snapshot("resupply_item", resupplied_item)
     assert_matches_snapshot("resupply_collection", collection.stac)
-    

@@ -27,22 +27,15 @@
   "providers": [
     {
       "name": "Toitū Te Whenua Land Information New Zealand",
-      "roles": [
-        "host",
-        "processor"
-      ]
+      "roles": ["host", "processor"]
     },
     {
       "name": "Aerial Surveys",
-      "roles": [
-        "producer"
-      ]
+      "roles": ["producer"]
     },
     {
       "name": "Hawke's Bay Regional Council",
-      "roles": [
-        "licensor"
-      ]
+      "roles": ["licensor"]
     }
   ],
   "linz:lifecycle": "completed",
@@ -55,22 +48,10 @@
   "updated": "2024-01-01T00:00:00Z",
   "extent": {
     "spatial": {
-      "bbox": [
-        [
-          1750000.0,
-          5899000.0,
-          1752000.0,
-          5900000.0
-        ]
-      ]
+      "bbox": [[1750000.0, 5899000.0, 1752000.0, 5900000.0]]
     },
     "temporal": {
-      "interval": [
-        [
-          "2023-02-01T00:00:00Z",
-          "2023-02-03T00:00:00Z"
-        ]
-      ]
+      "interval": [["2023-02-01T00:00:00Z", "2023-02-03T00:00:00Z"]]
     }
   },
   "assets": {
@@ -79,9 +60,7 @@
       "title": "Capture area",
       "description": "Boundary of the total capture area for this collection. Excludes nodata areas in the source data. Geometries are simplified.",
       "type": "application/geo+json",
-      "roles": [
-        "metadata"
-      ],
+      "roles": ["metadata"],
       "file:checksum": "1220a0fc5a192d65d60579f9c7c14074e709e3902a5d21c76eb9458587fb37b0b6ce",
       "file:size": 209
     }
