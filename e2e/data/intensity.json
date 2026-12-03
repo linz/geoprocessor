@@ -1,0 +1,6 @@
+[
+  {
+    "output": "BF44",
+    "input": ["./tests/data/input_intensity_01.tif"]
+  }
+]

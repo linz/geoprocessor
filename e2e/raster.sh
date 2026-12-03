@@ -97,6 +97,13 @@ aerial_imagery_uint16_gamma() {
   cmp --silent "${directory}/BG35_1000_4829.tiff" "$(expected BG35_1000_4829_uint16_gamma.tiff)"
 }
 
+# Intensity stays 16-bit: no rescaling, unlike uint16 webp imagery
+intensity() {
+  run standardise-validate --from-file ./tests/data/intensity.json --preset intensity_zstd --data-type uint16 --target-epsg 2193 --source-epsg 2193 --target /tmp/ --collection-id 123 --start-datetime 2023-01-01 --end-datetime 2023-01-01 --gsd 2 --scale-to-resolution 2,2 --create-footprints=true --current-datetime=2010-09-18T12:34:56Z
+  run gdalinfo -json /tmp/BF44.tiff | jq --exit-status '.bands | length == 1 and all(.[]; .type == "UInt16")' >/dev/null
+  cmp --silent "${directory}/BF44.tiff" "$(expected BF44_intensity.tiff)"
+}
+
 cutline_aerial_imagery() {
   run standardise-validate --from-file ./tests/data/aerial.json --preset webp --data-type uint8 --target-epsg 2193 --source-epsg 2193 --target /tmp/cutline/ --collection-id 123 --start-datetime 2023-01-01 --end-datetime 2023-01-01 --cutline ./tests/data/cutline_aerial.fgb --gsd 10 --create-footprints=true --current-datetime=2010-09-18T12:34:56Z
   cmp --silent "${directory}/cutline/BG35_1000_4829.tiff" "$(expected BG35_1000_4829_cut.tiff)"
@@ -148,6 +155,7 @@ start "Near Infrared Aerial Imagery" near_infrared_aerial_imagery
 start "Compute Scale" compute_scale
 start "Compute Scale (per band)" compute_scale_per_band
 start "Aerial Imagery (uint16, gamma)" aerial_imagery_uint16_gamma
+start "Intensity" intensity
 start "Cutline (Aerial Imagery)" cutline_aerial_imagery
 start "Footprint" footprint
 start "Footprint simplification" footprint_simplification
