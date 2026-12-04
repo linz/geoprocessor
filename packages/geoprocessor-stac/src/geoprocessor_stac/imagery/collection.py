@@ -549,10 +549,17 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
             p["roles"] = sorted(p["roles"])
             self.stac["providers"].append(p)
 
+    @staticmethod
+    def is_basemaps_link(link: dict[str, Any]) -> bool:
+        """Return True if the link is one that add_basemaps_links() creates."""
+        rel = link.get("rel")
+        href = link.get("href", "")
+        return rel in ("xyz", "wmts") or (rel == "related" and href.startswith("https://basemaps.linz.govt.nz/v1/link/"))
+
     def add_basemaps_links(self) -> None:
         """Add or update the basemap URLs to the stac and add extension if needed."""
         layer = self.stac["linz:slug"].replace("_", "-")
-        self.stac["links"] = [link for link in self.stac["links"] if link.get("rel") not in ["xyz", "wmts"]]
+        self.stac["links"] = [link for link in self.stac["links"] if not self.is_basemaps_link(link)]
         self.stac["links"].extend(
             [
                 {
@@ -576,6 +583,12 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
                     "wmts:layer": layer,
                     "wmts:encoding": "rest",
                     "title": "Basemaps WMTS (NZTM2000Quad)",
+                },
+                {
+                    "rel": "related",
+                    "href": f"https://basemaps.linz.govt.nz/v1/link/{layer}",
+                    "type": "text/html",
+                    "title": "View in LINZ Basemaps",
                 },
             ]
         )

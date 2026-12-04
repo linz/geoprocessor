@@ -991,6 +991,12 @@ def _expected_basemaps_links(layer: str) -> list[dict[str, str]]:
             "wmts:encoding": "rest",
             "title": "Basemaps WMTS (NZTM2000Quad)",
         },
+        {
+            "rel": "related",
+            "href": f"https://basemaps.linz.govt.nz/v1/link/{layer}",
+            "type": "text/html",
+            "title": "View in LINZ Basemaps",
+        },
     ]
 
 
@@ -999,7 +1005,7 @@ def test_basemaps_links_added(fake_collection_context: CollectionContext) -> Non
     collection.add_basemaps_links()
 
     layer = fake_collection_context.linz_slug.replace("_", "-")
-    basemaps_links = [link for link in collection.stac["links"] if link["rel"] in ("xyz", "wmts")]
+    basemaps_links = [link for link in collection.stac["links"] if ImageryCollection.is_basemaps_link(link)]
 
     assert basemaps_links == _expected_basemaps_links(layer)
 
@@ -1011,7 +1017,7 @@ def test_basemaps_links_added_twice(fake_collection_context: CollectionContext, 
 
     layer = fake_collection_context.linz_slug.replace("_", "-")
     links = collection.stac["links"]
-    basemaps_links = [link for link in links if link["rel"] in ("xyz", "wmts")]
+    basemaps_links = [link for link in links if ImageryCollection.is_basemaps_link(link)]
 
     with subtests.test(msg="links not duplicated"):
         assert basemaps_links == _expected_basemaps_links(layer)
@@ -1020,8 +1026,18 @@ def test_basemaps_links_added_twice(fake_collection_context: CollectionContext, 
         assert collection.stac["stac_extensions"].count(StacExtensions.web_map_links.value) == 1
 
     with subtests.test(msg="other links kept"):
-        assert len(links) == 4
+        assert len(links) == 5
         assert any(link["rel"] == "self" for link in links)
+
+
+def test_basemaps_links_keep_other_related_links(fake_collection_context: CollectionContext) -> None:
+    collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
+    other_link = {"rel": "related", "href": "https://example.com/something", "type": "text/html"}
+    collection.stac["links"].append(other_link)
+
+    collection.add_basemaps_links()
+
+    assert other_link in collection.stac["links"]
 
 
 def test_capture_dates_added(fake_collection_context: CollectionContext) -> None:
