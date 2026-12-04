@@ -14,6 +14,7 @@ from geoprocessor_common.files.fs import read, write
 from geoprocessor_common.geometry import GeojsonPolygon
 from geoprocessor_stac.imagery.collection import WARN_NO_PUBLISHED_CAPTURE_AREA, ImageryCollection, MissingMetadataError
 from geoprocessor_stac.imagery.collection_context import CollectionContext
+from geoprocessor_stac.imagery.constants import BASEMAPS_API_KEY
 from geoprocessor_stac.imagery.item import ImageryItem, STACAsset
 from geoprocessor_stac.imagery.provider import ProviderRole
 from geoprocessor_stac.testing.generators import any_stac_processing
@@ -964,6 +965,67 @@ def test_geographic_description_is_present(fake_collection_context: CollectionCo
 def test_linz_slug_is_present(fake_collection_context: CollectionContext) -> None:
     collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
     assert fake_collection_context.linz_slug == collection.stac["linz:slug"]
+
+
+def _expected_christchurch_basemaps_links() -> list[dict[str, str]]:
+    """Real Basemaps links for christchurch_2025_0.075m, checked against the live service."""
+    return [
+        {
+            "rel": "xyz",
+            "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/WebMercatorQuad/{z}/{x}/{y}.webp"
+            f"?api={BASEMAPS_API_KEY}",
+            "type": "image/webp",
+            "title": "Basemaps XYZ (WebMercatorQuad)",
+        },
+        {
+            "rel": "wmts",
+            "type": "application/xml",
+            "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/WebMercatorQuad/WMTSCapabilities.xml"
+            f"?api={BASEMAPS_API_KEY}",
+            "wmts:layer": "christchurch-2025-0.075m",
+            "wmts:encoding": "rest",
+            "title": "Basemaps WMTS (WebMercatorQuad)",
+        },
+        {
+            "rel": "wmts",
+            "type": "application/xml",
+            "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/NZTM2000Quad/WMTSCapabilities.xml"
+            f"?api={BASEMAPS_API_KEY}",
+            "wmts:layer": "christchurch-2025-0.075m",
+            "wmts:encoding": "rest",
+            "title": "Basemaps WMTS (NZTM2000Quad)",
+        },
+    ]
+
+
+def test_basemaps_links_added(fake_collection_context: CollectionContext) -> None:
+    fake_collection_context.linz_slug = "christchurch_2025_0.075m"
+    collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
+    collection.add_basemaps_links()
+
+    basemaps_links = [link for link in collection.stac["links"] if link["rel"] in ("xyz", "wmts")]
+
+    assert basemaps_links == _expected_christchurch_basemaps_links()
+
+
+def test_basemaps_links_added_twice(fake_collection_context: CollectionContext, subtests: SubTests) -> None:
+    fake_collection_context.linz_slug = "christchurch_2025_0.075m"
+    collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
+    collection.add_basemaps_links()
+    collection.add_basemaps_links()
+
+    links = collection.stac["links"]
+    basemaps_links = [link for link in links if link["rel"] in ("xyz", "wmts")]
+
+    with subtests.test(msg="links not duplicated"):
+        assert basemaps_links == _expected_christchurch_basemaps_links()
+
+    with subtests.test(msg="extension added once"):
+        assert collection.stac["stac_extensions"].count(StacExtensions.web_map_links.value) == 1
+
+    with subtests.test(msg="other links kept"):
+        assert len(links) == 4
+        assert any(link["rel"] == "self" for link in links)
 
 
 def test_capture_dates_added(fake_collection_context: CollectionContext) -> None:

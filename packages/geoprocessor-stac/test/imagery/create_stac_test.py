@@ -9,6 +9,7 @@ from data_dir import DATA_DIR
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string
 from geoprocessor_stac.imagery.collection import ImageryCollection
 from geoprocessor_stac.imagery.collection_context import CollectionContext
+from geoprocessor_stac.imagery.constants import BASEMAPS_API_KEY
 from geoprocessor_stac.imagery.create_stac import (
     create_collection,
     create_item,
@@ -18,6 +19,7 @@ from geoprocessor_stac.imagery.create_stac import (
 from geoprocessor_stac.testing.generators import any_gdal_processing_package, any_geometry_and_bbox, any_multihash_as_hex
 from geoprocessor_stac.testing.helpers import any_epoch_datetime, any_epoch_datetime_string
 from geoprocessor_stac.util.STAC_VERSION import STAC_VERSION
+from geoprocessor_stac.util.stac_extensions import StacExtensions
 from pytest_subtests import SubTests
 
 EMPTY_TIFF_MULTIHASH = "12205f300ac3bd1d289da1517144d4851050e544c43c58c23ccfcc1f6968f764a45a"
@@ -269,7 +271,6 @@ def test_create_item_with_derived_from_datetimes(tmp_path: Path) -> None:
 
 def test_create_collection(fake_collection_context: CollectionContext, subtests: SubTests) -> None:
     current_datetime = any_epoch_datetime_string()
-
     fake_item = {
         "type": "Feature",
         "id": "fake_item",
@@ -294,6 +295,82 @@ def test_create_collection(fake_collection_context: CollectionContext, subtests:
 
     with subtests.test("updated datetime"):
         assert collection.stac["updated"] == current_datetime
+
+
+def test_create_collection_no_basemaps_links_for_excluded_category(
+    fake_collection_context: CollectionContext, subtests: SubTests
+) -> None:
+    fake_collection_context.category = "near-infrared-aerial-photos"
+    current_datetime = any_epoch_datetime_string()
+    fake_item = {
+        "type": "Feature",
+        "id": "fake_item",
+        "properties": {"start_datetime": "2024-09-02T12:00:00Z", "end_datetime": "2024-09-02T12:00:00Z"},
+        "links": [{"href": "./fake_item.json", "rel": "self", "type": "application/geo+json"}],
+        "bbox": [174.5656855, -41.1625951, 174.8593132, -40.8342068],
+    }
+
+    collection = create_collection(
+        collection_context=fake_collection_context,
+        current_datetime=current_datetime,
+        stac_items=[fake_item],
+        item_polygons=[],
+        uri="test",
+    )
+    with subtests.test("no basemaps links"):
+        basemaps_links = [link for link in collection.stac["links"] if link["rel"] in ("xyz", "wmts")]
+        assert len(basemaps_links) == 0
+
+    with subtests.test("no web-map-links extension"):
+        assert StacExtensions.web_map_links.value not in collection.stac.get("stac_extensions", [])
+
+
+def test_create_collection_adds_basemaps_links(fake_collection_context: CollectionContext) -> None:
+    fake_collection_context.linz_slug = "christchurch_2025_0.075m"
+    fake_item = {
+        "type": "Feature",
+        "id": "fake_item",
+        "properties": {"start_datetime": "2024-09-02T12:00:00Z", "end_datetime": "2024-09-02T12:00:00Z"},
+        "links": [{"href": "./fake_item.json", "rel": "self", "type": "application/geo+json"}],
+        "bbox": [174.5656855, -41.1625951, 174.8593132, -40.8342068],
+    }
+
+    collection = create_collection(
+        collection_context=fake_collection_context,
+        current_datetime=any_epoch_datetime_string(),
+        stac_items=[fake_item],
+        item_polygons=[],
+        uri="test",
+    )
+
+    basemaps_links = [link for link in collection.stac["links"] if link["rel"] in ("xyz", "wmts")]
+    assert basemaps_links == [
+        {
+            "rel": "xyz",
+            "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/WebMercatorQuad/{z}/{x}/{y}.webp"
+            f"?api={BASEMAPS_API_KEY}",
+            "type": "image/webp",
+            "title": "Basemaps XYZ (WebMercatorQuad)",
+        },
+        {
+            "rel": "wmts",
+            "type": "application/xml",
+            "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/WebMercatorQuad/WMTSCapabilities.xml"
+            f"?api={BASEMAPS_API_KEY}",
+            "wmts:layer": "christchurch-2025-0.075m",
+            "wmts:encoding": "rest",
+            "title": "Basemaps WMTS (WebMercatorQuad)",
+        },
+        {
+            "rel": "wmts",
+            "type": "application/xml",
+            "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/NZTM2000Quad/WMTSCapabilities.xml"
+            f"?api={BASEMAPS_API_KEY}",
+            "wmts:layer": "christchurch-2025-0.075m",
+            "wmts:encoding": "rest",
+            "title": "Basemaps WMTS (NZTM2000Quad)",
+        },
+    ]
 
 
 def test_create_collection_resupply(
@@ -522,6 +599,10 @@ def test_create_collection_resupply_delete_existing_items(
     with subtests.test("links"):
         assert item_to_add_link in collection.stac["links"]
         assert existing_item_link not in collection.stac["links"]
+
+    with subtests.test("basemaps links"):
+        basemaps_links = [link for link in collection.stac["links"] if link["rel"] in ("xyz", "wmts")]
+        assert len(basemaps_links) == 3
 
 
 def test_create_collection_resupply_keep_desc_title(

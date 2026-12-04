@@ -14,6 +14,8 @@ from geoprocessor_stac.imagery.collection_context import CollectionContext
 from geoprocessor_stac.imagery.constants import (
     ANCILLARY_AERIAL_PHOTOS,
     ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS,
+    BASEMAPS_API_KEY,
+    BASEMAPS_TILES_URL,
     DATA_CATEGORIES,
     DATA_DOMAINS,
     DEM,
@@ -546,6 +548,42 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         for p in providers:
             p["roles"] = sorted(p["roles"])
             self.stac["providers"].append(p)
+
+    def add_basemaps_links(self) -> None:
+        """Add or update the basemap URLs to the stac and add extension if needed."""
+        layer = self.stac["linz:slug"].replace("_", "-")
+        self.stac["links"] = [link for link in self.stac["links"] if link.get("rel") not in ["xyz", "wmts"]]
+        self.stac["links"].extend(
+            [
+                {
+                    "rel": "xyz",
+                    "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/{{z}}/{{x}}/{{y}}.webp?api={BASEMAPS_API_KEY}",
+                    "type": "image/webp",
+                    "title": "Basemaps XYZ (WebMercatorQuad)",
+                },
+                {
+                    "rel": "wmts",
+                    "type": "application/xml",
+                    "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/WMTSCapabilities.xml?api={BASEMAPS_API_KEY}",
+                    "wmts:layer": layer,
+                    "wmts:encoding": "rest",
+                    "title": "Basemaps WMTS (WebMercatorQuad)",
+                },
+                {
+                    "rel": "wmts",
+                    "type": "application/xml",
+                    "href": f"{BASEMAPS_TILES_URL}/{layer}/NZTM2000Quad/WMTSCapabilities.xml?api={BASEMAPS_API_KEY}",
+                    "wmts:layer": layer,
+                    "wmts:encoding": "rest",
+                    "title": "Basemaps WMTS (NZTM2000Quad)",
+                },
+            ]
+        )
+
+        self.stac["stac_extensions"] = self.stac.get("stac_extensions", [])
+
+        if StacExtensions.web_map_links.value not in self.stac["stac_extensions"]:
+            self.stac["stac_extensions"].append(StacExtensions.web_map_links.value)
 
     def update_spatial_extent(self, item_bbox: list[float]) -> None:
         """Update (if needed) the Collection spatial extent from a bounding box.
