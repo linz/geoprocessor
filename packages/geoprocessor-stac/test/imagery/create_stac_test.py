@@ -9,6 +9,7 @@ from data_dir import DATA_DIR
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string
 from geoprocessor_stac.imagery.collection import ImageryCollection
 from geoprocessor_stac.imagery.collection_context import CollectionContext
+from geoprocessor_stac.imagery.constants import BASEMAPS_API_KEY
 from geoprocessor_stac.imagery.create_stac import (
     create_collection,
     create_item,
@@ -322,6 +323,54 @@ def test_create_collection_no_basemaps_links_for_excluded_category(
 
     with subtests.test("no web-map-links extension"):
         assert StacExtensions.web_map_links.value not in collection.stac.get("stac_extensions", [])
+
+
+def test_create_collection_adds_basemaps_links(fake_collection_context: CollectionContext) -> None:
+    fake_collection_context.linz_slug = "christchurch_2025_0.075m"
+    fake_item = {
+        "type": "Feature",
+        "id": "fake_item",
+        "properties": {"start_datetime": "2024-09-02T12:00:00Z", "end_datetime": "2024-09-02T12:00:00Z"},
+        "links": [{"href": "./fake_item.json", "rel": "self", "type": "application/geo+json"}],
+        "bbox": [174.5656855, -41.1625951, 174.8593132, -40.8342068],
+    }
+
+    collection = create_collection(
+        collection_context=fake_collection_context,
+        current_datetime=any_epoch_datetime_string(),
+        stac_items=[fake_item],
+        item_polygons=[],
+        uri="test",
+    )
+
+    basemaps_links = [link for link in collection.stac["links"] if link["rel"] in ("xyz", "wmts")]
+    assert basemaps_links == [
+        {
+            "rel": "xyz",
+            "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/WebMercatorQuad/{z}/{x}/{y}.webp"
+            f"?api={BASEMAPS_API_KEY}",
+            "type": "image/webp",
+            "title": "Basemaps XYZ (WebMercatorQuad)",
+        },
+        {
+            "rel": "wmts",
+            "type": "application/xml",
+            "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/WebMercatorQuad/WMTSCapabilities.xml"
+            f"?api={BASEMAPS_API_KEY}",
+            "wmts:layer": "christchurch-2025-0.075m",
+            "wmts:encoding": "rest",
+            "title": "Basemaps WMTS (WebMercatorQuad)",
+        },
+        {
+            "rel": "wmts",
+            "type": "application/xml",
+            "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/NZTM2000Quad/WMTSCapabilities.xml"
+            f"?api={BASEMAPS_API_KEY}",
+            "wmts:layer": "christchurch-2025-0.075m",
+            "wmts:encoding": "rest",
+            "title": "Basemaps WMTS (NZTM2000Quad)",
+        },
+    ]
 
 
 def test_create_collection_resupply(
