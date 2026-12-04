@@ -19,6 +19,16 @@ INTENSITY = "intensity"
 LAND = "land"
 COASTAL = "coastal"
 
+# BASEMAPS
+BASEMAPS_TILES_URL = "https://basemaps.linz.govt.nz/v1/tiles"
+BASEMAPS_API_KEY = "d01m8md2xa9fhj49e2v49pwynfm"
+BASEMAPS_CATEGORIES = {
+    URBAN_AERIAL_PHOTOS,
+    RURAL_AERIAL_PHOTOS,
+    SATELLITE_IMAGERY,
+    SCANNED_AERIAL_PHOTOS,
+    ANCILLARY_AERIAL_PHOTOS,
+}
 
 DATA_CATEGORIES = {
     ANCILLARY_AERIAL_PHOTOS: "Ancillary Aerial Photos",
