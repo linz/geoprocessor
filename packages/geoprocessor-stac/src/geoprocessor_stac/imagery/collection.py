@@ -232,6 +232,15 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         self.domain = context.domain
         self.add_title_suffix = context.add_title_suffix
 
+    def _capture_years(self, used_for: str) -> tuple[int, int]:
+        """Get the start and end year of the Collection, in New Zealand time."""
+        temporal_extent = self.stac.get("extent", {}).get("interval")
+        if not temporal_extent:
+            raise ValueError(f"temporal extent must be set before capturing years for {used_for}")
+        start_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][0])).year
+        end_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][1])).year
+        return start_year, end_year
+    
     def set_title(self) -> None:
         """Set the title based on the STAC metadata.
         Satellite Imagery / Near-Infrared Satellite Imagery / Urban Aerial Photos / Rural Aerial Photos /
@@ -262,8 +271,7 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         region = HUMAN_READABLE_REGIONS[self.stac["linz:region"]]
 
         # format date
-        start_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][0])).year
-        end_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][1])).year
+        start_year, end_year = self._capture_years("title")
         date = f"({start_year})" if start_year == end_year else f"({start_year}-{end_year})"
 
         # format gsd
@@ -386,12 +394,7 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         self.stac["description"] = desc
 
     def _get_imagery_description_components(self) -> list[str | None]:
-        temporal_extent = self.stac.get("extent", {}).get("temporal", {}).get("interval")
-        if not temporal_extent:
-            raise ValueError("temporal extent must be set before setting the description")
-        # format date
-        start_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][0])).year
-        end_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][1])).year
+        start_year, end_year = self._capture_years("description")
 
         category = self.stac["linz:geospatial_category"]
         is_ancillary_event = category in ANCILLARY_CATEGORIES and bool(self.stac.get("linz:event_name"))
