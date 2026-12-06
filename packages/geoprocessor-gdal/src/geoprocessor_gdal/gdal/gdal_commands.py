@@ -235,13 +235,23 @@ def get_alpha_command() -> list[str]:
 
 
 def get_relabel_colorinterp_command() -> list[str]:
-    """Get a `gdal_edit` command to relabel RGBNIR Band 4 as NIR.
+    """Get a `gdal_edit` command to relabel RGBNIR bands as Red, Green, Blue and NIR.
 
     Returns:
         a list of arguments to run `gdal_edit`
     """
 
-    return ["gdal_edit", "-colorinterp_4", "NIR"]
+    return [
+        "gdal_edit",
+        "-colorinterp_1",
+        "red",
+        "-colorinterp_2",
+        "green",
+        "-colorinterp_3",
+        "blue",
+        "-colorinterp_4",
+        "NIR",
+    ]
 
 
 def get_transform_srs_command(source_epsg: int, target_epsg: int) -> list[str]:

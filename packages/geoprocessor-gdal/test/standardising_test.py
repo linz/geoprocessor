@@ -2,12 +2,12 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
-from fake_gdalinfo import fake_gdalinfo
+from fake_gdalinfo import add_band, fake_gdalinfo
 from geoprocessor_common.data_type import DataType
 from geoprocessor_common.epsg import EpsgNumber
 from geoprocessor_gdal.gdal.gdal_presets import CompressionPreset
 from geoprocessor_gdal.rescale_range import RescaleRange
-from geoprocessor_gdal.standardising import StandardisingConfig, apply_gdal_transformation
+from geoprocessor_gdal.standardising import StandardisingConfig, apply_gdal_transformation, detect_mislabelled_rgbnir_bands
 from pytest import CaptureFixture, raises
 from pytest_subtests import SubTests
 
@@ -108,3 +108,23 @@ def test_apply_gdal_transformation_rescales_each_output_band(tmp_path: Path) -> 
     assert "-exponent_4" not in command
     assert "LINZ_RESCALE_RANGE=301,4012" in command
     assert "LINZ_RESCALE_GAMMA=1.3" in command
+
+
+def test_detect_mislabelled_rgbnir_bands(subtests: SubTests) -> None:
+    cases = [
+        (["Gray", "Undefined", "Undefined", "Undefined"], True),
+        (["Gray", "Undefined", "Undefined", "NIR"], True),
+        (["Red", "Green", "Blue", "Alpha"], True),
+        (["Red", "Green", "Blue", "NIR"], False),
+    ]
+
+    for labels, expected in cases:
+        with subtests.test(msg=", ".join(labels)):
+            gdalinfo = fake_gdalinfo()
+            for label in labels:
+                add_band(gdalinfo, color_interpretation=label)
+
+            with patch("geoprocessor_gdal.standardising.gdal_info", return_value=gdalinfo):
+                result = detect_mislabelled_rgbnir_bands(["some_file.tiff"])
+
+            assert result == expected

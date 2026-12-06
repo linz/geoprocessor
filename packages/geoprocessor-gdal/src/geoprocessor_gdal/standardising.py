@@ -189,11 +189,11 @@ def standardising(
         # Determine if VRT needs alpha
         vrt_add_alpha = check_vrt_alpha(source_files, config.gdal_preset)
 
-        # Force RGBNIR Band 4 colorInterpretation to NIR if mislabelled as Alpha
+        # Relabel RGBNIR bands as Red, Green, Blue, NIR if mislabelled (e.g. band 4 as Alpha, or Gray/Undefined)
         if (config.gdal_preset == "rgbnir_zstd") and (detect_mislabelled_rgbnir_bands(source_files)):
             for source_file in source_files:
                 if is_tiff(source_file):
-                    get_log().info("Relabelling RGBNIR Band 4 as NIR", path=source_file)
+                    get_log().info("Relabelling RGBNIR bands as Red, Green, Blue, NIR", path=source_file)
                     run_gdal(get_relabel_colorinterp_command(), source_file, None)
 
         # Create base VRT file
@@ -285,8 +285,12 @@ def detect_mislabelled_rgbnir_bands(source_files: list[str]) -> bool:
     for file in source_files:
         if is_tiff(file):
             bands = gdal_info(file)["bands"]
-            # Check if the 4th band is labelled 'Alpha'
+            # Some RGBNIR files have band 4 (NIR) mislabelled as Alpha
             if bands[3].get("colorInterpretation", "") == "Alpha":
+                return True
+            # Some RGBNIR files (e.g. satellite mosaics) have Gray/Undefined labels instead of Red/Green/Blue
+            labels = {band.get("colorInterpretation") for band in bands[:3]}
+            if labels != {"Red", "Green", "Blue"}:
                 return True
     return False
 
