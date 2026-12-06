@@ -85,8 +85,6 @@ class SubtypeParameterError(Exception):
 class MissingMetadataError(Exception):
     def __init__(self, metadata: str) -> None:
         self.message = f"Missing metadata: {metadata}"
-        self.message = f"Missing metadata: {metadata}"
-
 
 class ImageryCollection:  # pylint: disable=too-many-instance-attributes
     stac: dict[str, Any]
