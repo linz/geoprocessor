@@ -15,6 +15,7 @@ from geoprocessor_stac.imagery.constants import (
     ANCILLARY_AERIAL_PHOTOS,
     ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS,
     BASEMAPS_API_KEY,
+    BASEMAPS_LINK_URL,
     BASEMAPS_TILES_URL,
     DATA_CATEGORIES,
     DATA_DOMAINS,
@@ -554,7 +555,7 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         """Return True if the link is one that add_basemaps_links() creates."""
         rel = link.get("rel")
         href = link.get("href", "")
-        return rel in ("xyz", "wmts") or (rel == "related" and href.startswith("https://basemaps.linz.govt.nz/v1/link/"))
+        return rel in ("xyz", "wmts") or (rel == "related" and href.startswith(f"{BASEMAPS_LINK_URL}/"))
 
     def add_basemaps_links(self) -> None:
         """Add or update the basemap URLs to the stac and add extension if needed."""
@@ -586,7 +587,7 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
                 },
                 {
                     "rel": "related",
-                    "href": f"https://basemaps.linz.govt.nz/v1/link/{layer}",
+                    "href": f"{BASEMAPS_LINK_URL}/{layer}",
                     "type": "text/html",
                     "title": "View in LINZ Basemaps",
                 },

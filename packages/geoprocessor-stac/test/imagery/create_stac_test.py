@@ -318,7 +318,7 @@ def test_create_collection_no_basemaps_links_for_excluded_category(
         uri="test",
     )
     with subtests.test("no basemaps links"):
-        basemaps_links = [link for link in collection.stac["links"] if link["rel"] in ("xyz", "wmts")]
+        basemaps_links = [link for link in collection.stac["links"] if ImageryCollection.is_basemaps_link(link)]
         assert len(basemaps_links) == 0
 
     with subtests.test("no web-map-links extension"):
@@ -343,7 +343,7 @@ def test_create_collection_adds_basemaps_links(fake_collection_context: Collecti
         uri="test",
     )
 
-    basemaps_links = [link for link in collection.stac["links"] if link["rel"] in ("xyz", "wmts")]
+    basemaps_links = [link for link in collection.stac["links"] if ImageryCollection.is_basemaps_link(link)]
     assert basemaps_links == [
         {
             "rel": "xyz",
@@ -369,6 +369,12 @@ def test_create_collection_adds_basemaps_links(fake_collection_context: Collecti
             "wmts:layer": "christchurch-2025-0.075m",
             "wmts:encoding": "rest",
             "title": "Basemaps WMTS (NZTM2000Quad)",
+        },
+        {
+            "rel": "related",
+            "href": "https://basemaps.linz.govt.nz/v1/link/christchurch-2025-0.075m",
+            "type": "text/html",
+            "title": "View in LINZ Basemaps",
         },
     ]
 
@@ -601,8 +607,8 @@ def test_create_collection_resupply_delete_existing_items(
         assert existing_item_link not in collection.stac["links"]
 
     with subtests.test("basemaps links"):
-        basemaps_links = [link for link in collection.stac["links"] if link["rel"] in ("xyz", "wmts")]
-        assert len(basemaps_links) == 3
+        basemaps_links = [link for link in collection.stac["links"] if ImageryCollection.is_basemaps_link(link)]
+        assert len(basemaps_links) == 4
 
 
 def test_create_collection_resupply_keep_desc_title(
