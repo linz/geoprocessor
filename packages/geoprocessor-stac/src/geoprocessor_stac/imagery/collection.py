@@ -1,7 +1,7 @@
 import json
 import os
 from decimal import Decimal
-from typing import Any
+from typing import Any, TypedDict
 
 import ulid
 from geoprocessor_common.data_type import DataType
@@ -66,16 +66,34 @@ CAPTURE_DATES_FILE_NAME = "capture-dates.geojson"
 WARN_NO_PUBLISHED_CAPTURE_AREA = "no_published_capture_area"
 GSD_UNIT = "m"
 ANCILLARY_CATEGORIES = {ANCILLARY_AERIAL_PHOTOS, ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS}
+
+class CategoryWording(TypedDict):
+    title: str,
+    description: str
+
 # When an ancillary category is published as part of a named event, the title/description
 # read as plain (non-ancillary) orthophotography instead of "Ancillary ...".
-EVENTS = {
+EVENTS: dict[str, CategoryWording] = {
     ANCILLARY_AERIAL_PHOTOS: {"title": "Aerial Photos", "description": "Orthophotography"},
     ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS: {
         "title": "Near-Infrared Aerial Photos",
         "description": "Near-infrared orthophotography",
     },
 }
-
+#The opening words of each imagery and elevation description
+BASE_DESCRIPTIONS: dict[str, str] = {
+    SCANNED_AERIAL_PHOTOS: "Scanned aerial imagery",
+    SATELLITE_IMAGERY: "Satellite imagery",
+    NEAR_INFRARED_SATELLITE_IMAGERY: "Near-infrared satellite imagery",
+    ANCILLARY_AERIAL_PHOTOS: "Ancillary orthophotography",
+    ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS: "Ancillary near-infrared orthophotography",
+    URBAN_AERIAL_PHOTOS: "Orthophotography",
+    RURAL_AERIAL_PHOTOS: "Orthophotography",
+    NEAR_INFRARED_AERIAL_PHOTOS: "Near-infrared orthophotography",
+    DEM: "Digital Elevation Model",
+    DSM: "Digital Surface Model",
+    INTENSITY: "Intensity Raster",
+}
 
 class SubtypeParameterError(Exception):
     def __init__(self, category: str) -> None:
@@ -378,21 +396,7 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         category = self.stac["linz:geospatial_category"]
         is_ancillary_event = category in ANCILLARY_CATEGORIES and bool(self.stac.get("linz:event_name"))
 
-        base_descriptions = {
-            SCANNED_AERIAL_PHOTOS: "Scanned aerial imagery",
-            SATELLITE_IMAGERY: "Satellite imagery",
-            NEAR_INFRARED_SATELLITE_IMAGERY: "Near-infrared satellite imagery",
-            ANCILLARY_AERIAL_PHOTOS: "Ancillary orthophotography",
-            ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS: "Ancillary near-infrared orthophotography",
-            URBAN_AERIAL_PHOTOS: "Orthophotography",
-            RURAL_AERIAL_PHOTOS: "Orthophotography",
-            NEAR_INFRARED_AERIAL_PHOTOS: "Near-infrared orthophotography",
-            DEM: "Digital Elevation Model",
-            DSM: "Digital Surface Model",
-            INTENSITY: "Intensity Raster",
-        }
-
-        base_description = EVENTS[category]["description"] if is_ancillary_event else base_descriptions[category]
+        base_description = EVENTS[category]["description"] if is_ancillary_event else BASE_DESCRIPTIONS[category]
 
         components = [
             base_description,
