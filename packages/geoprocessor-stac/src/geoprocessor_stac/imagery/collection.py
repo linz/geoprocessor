@@ -67,9 +67,11 @@ WARN_NO_PUBLISHED_CAPTURE_AREA = "no_published_capture_area"
 GSD_UNIT = "m"
 ANCILLARY_CATEGORIES = {ANCILLARY_AERIAL_PHOTOS, ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS}
 
+
 class CategoryWording(TypedDict):
-    title: str,
+    title: str
     description: str
+
 
 # When an ancillary category is published as part of a named event, the title/description
 # read as plain (non-ancillary) orthophotography instead of "Ancillary ...".
@@ -80,7 +82,7 @@ EVENTS: dict[str, CategoryWording] = {
         "description": "Near-infrared orthophotography",
     },
 }
-#The opening words of each imagery and elevation description
+# The opening words of each imagery and elevation description
 BASE_DESCRIPTIONS: dict[str, str] = {
     SCANNED_AERIAL_PHOTOS: "Scanned aerial imagery",
     SATELLITE_IMAGERY: "Satellite imagery",
@@ -95,6 +97,7 @@ BASE_DESCRIPTIONS: dict[str, str] = {
     INTENSITY: "Intensity Raster",
 }
 
+
 class SubtypeParameterError(Exception):
     def __init__(self, category: str) -> None:
         self.message = f"Unrecognised/Unimplemented Subtype Parameter: {category}"
@@ -103,6 +106,7 @@ class SubtypeParameterError(Exception):
 class MissingMetadataError(Exception):
     def __init__(self, metadata: str) -> None:
         self.message = f"Missing metadata: {metadata}"
+
 
 class ImageryCollection:  # pylint: disable=too-many-instance-attributes
     stac: dict[str, Any]
@@ -234,13 +238,13 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
 
     def _capture_years(self, used_for: str) -> tuple[int, int]:
         """Get the start and end year of the Collection, in New Zealand time."""
-        temporal_extent = self.stac.get("extent", {}).get("interval")
+        temporal_extent = self.stac.get("extent", {}).get("temporal", {}).get("interval")
         if not temporal_extent:
             raise ValueError(f"temporal extent must be set before capturing years for {used_for}")
         start_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][0])).year
         end_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][1])).year
         return start_year, end_year
-    
+
     def set_title(self) -> None:
         """Set the title based on the STAC metadata.
         Satellite Imagery / Near-Infrared Satellite Imagery / Urban Aerial Photos / Rural Aerial Photos /
@@ -260,9 +264,6 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         category = self.stac["linz:geospatial_category"]
         is_ancillary_event = category in ANCILLARY_CATEGORIES and bool(self.stac.get("linz:event_name"))
 
-        temporal_extent = self.stac.get("extent", {}).get("temporal", {}).get("interval")
-        if not temporal_extent:
-            raise ValueError("temporal extent must be set before setting the title")
         # format optional metadata
         geographic_description = self.stac.get("linz:geographic_description")
         historic_survey_number = self.stac.get("linz:historic_survey_number")
