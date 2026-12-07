@@ -305,29 +305,6 @@ def get_prj_tfw_sidecars(tiff: FileTiff, target_path: str) -> list[str]:
     return sidecars
 
 
-def detect_mislabelled_rgbnir_bands(source_files: list[str]) -> bool:
-    """Check if RGBNIR bands need color_interpretation relabelling."""
-    for file in source_files:
-        if is_tiff(file):
-            bands = gdal_info(file)["bands"]
-            # Check if the 4th band is labelled 'Alpha'
-            if bands[3].get("colorInterpretation", "") == "Alpha":
-                return True
-    return False
-
-
-def detect_gray_undefined_rgbnir_bands(source_files: list[str]) -> bool:
-    """Check if RGBNIR bands are labelled Gray, Undefined, Undefined, then Undefined or NIR."""
-    for file in source_files:
-        if is_tiff(file):
-            bands = gdal_info(file)["bands"]
-            labels = [band.get("colorInterpretation") for band in bands]
-            # The satellite mosaics arrive with this labelling instead of Red, Green, Blue, NIR
-            if len(labels) == 4 and labels[:3] == ["Gray", "Undefined", "Undefined"] and labels[3] in ["Undefined", "NIR"]:
-                return True
-    return False
-
-
 def check_vrt_alpha(source_files: list[str], preset: str) -> bool:
     """Check if alpha is needed in the VRT."""
     for file in source_files:
