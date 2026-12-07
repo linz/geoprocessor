@@ -315,7 +315,7 @@ wheels = [
 
 [[package]]
 name = "geoprocessor"
-version = "11.3.0"
+version = "11.3.1"
 source = { virtual = "." }
 default-groups = "all"
 dependencies = [
@@ -406,7 +406,7 @@ dev = [
 
 [[package]]
 name = "geoprocessor-gdal"
-version = "1.2.0"
+version = "1.2.1"
 source = { editable = "packages/geoprocessor-gdal" }
 dependencies = [
     { name = "geoprocessor-common" },
