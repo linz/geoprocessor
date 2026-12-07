@@ -5,7 +5,6 @@ from unittest.mock import patch
 from fake_gdalinfo import add_band, fake_gdalinfo
 from geoprocessor_common.data_type import DataType
 from geoprocessor_common.epsg import EpsgNumber
-from geoprocessor_gdal.gdal.gdal_commands import get_relabel_colorinterp_command, get_relabel_gray_undefined_rgbnir_command
 from geoprocessor_gdal.gdal.gdal_presets import CompressionPreset
 from geoprocessor_gdal.rescale_range import RescaleRange
 from geoprocessor_gdal.standardising import (
@@ -116,10 +115,22 @@ def test_apply_gdal_transformation_rescales_each_output_band(tmp_path: Path) -> 
 
 
 def test_get_rgbnir_relabel_command(subtests: SubTests) -> None:
+    alpha_relabel = ["gdal_edit", "-colorinterp_4", "NIR"]
+    gray_undefined_relabel = [
+        "gdal_edit",
+        "-colorinterp_1",
+        "red",
+        "-colorinterp_2",
+        "green",
+        "-colorinterp_3",
+        "blue",
+        "-colorinterp_4",
+        "NIR",
+    ]
     cases = [
-        (["Red", "Green", "Blue", "Alpha"], get_relabel_colorinterp_command()),
-        (["Gray", "Undefined", "Undefined", "Undefined"], get_relabel_gray_undefined_rgbnir_command()),
-        (["Gray", "Undefined", "Undefined", "NIR"], get_relabel_gray_undefined_rgbnir_command()),
+        (["Red", "Green", "Blue", "Alpha"], alpha_relabel),
+        (["Gray", "Undefined", "Undefined", "Undefined"], gray_undefined_relabel),
+        (["Gray", "Undefined", "Undefined", "NIR"], gray_undefined_relabel),
         (["Red", "Green", "Blue", "NIR"], None),
         (["Red", "Green", "NIR", "Blue"], None),
         (["Undefined", "Undefined", "Undefined", "Undefined"], None),
