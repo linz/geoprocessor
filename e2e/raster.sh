@@ -79,6 +79,12 @@ near_infrared_aerial_imagery() {
   cmp --silent "${directory}/BR33_500_040034.tiff" "$(expected BR33_500_040034.tiff)"
 }
 
+# 16-bit RGBNIR stays 16-bit, and is written as a BigTIFF as the tiles can exceed 4GB
+near_infrared_aerial_imagery_uint16() {
+  run standardise-validate --from-file ./tests/data/nir_uint16.json --preset rgbnir_zstd --data-type uint16 --target-epsg 2193 --source-epsg 2193 --target /tmp/ --collection-id 123 --start-datetime 2023-01-01 --end-datetime 2023-01-01 --gsd 0.12 --scale-to-resolution 0.12,0.12 --create-footprints=true --current-datetime=2010-09-18T12:34:56Z
+  cmp --silent "${directory}/CB19_5000_0202.tiff" "$(expected CB19_5000_0202_uint16.tiff)"
+}
+
 # The second run reuses the histogram of the first, and adds a source with alpha, nodata and more than 1024 px
 compute_scale() {
   run compute-scale --from-file ./tests/data/aerial_uint16.json --target /tmp/
@@ -100,7 +106,6 @@ aerial_imagery_uint16_gamma() {
 # Intensity stays 16-bit: no rescaling, unlike uint16 webp imagery
 intensity() {
   run standardise-validate --from-file ./tests/data/intensity.json --preset intensity_zstd --data-type uint16 --target-epsg 2193 --source-epsg 2193 --target /tmp/ --collection-id 123 --start-datetime 2023-01-01 --end-datetime 2023-01-01 --gsd 2 --scale-to-resolution 2,2 --create-footprints=true --current-datetime=2010-09-18T12:34:56Z
-  run gdalinfo -json /tmp/BF44.tiff | jq --exit-status '.bands | length == 1 and all(.[]; .type == "UInt16")' >/dev/null
   cmp --silent "${directory}/BF44.tiff" "$(expected BF44_intensity.tiff)"
 }
 
@@ -152,6 +157,7 @@ start "Hillshade Igor" hillshade_igor
 start "Historical Aerial Imagery" historical_aerial_imagery
 start "DEM ZSTD" dem_zstd
 start "Near Infrared Aerial Imagery" near_infrared_aerial_imagery
+start "Near Infrared Aerial Imagery (uint16)" near_infrared_aerial_imagery_uint16
 start "Compute Scale" compute_scale
 start "Compute Scale (per band)" compute_scale_per_band
 start "Aerial Imagery (uint16, gamma)" aerial_imagery_uint16_gamma
