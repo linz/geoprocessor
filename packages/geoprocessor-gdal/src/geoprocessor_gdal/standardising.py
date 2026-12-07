@@ -97,27 +97,6 @@ class StandardisingConfig:
             get_log().warning("webp_rescale_full_range", dataType=self.data_type)
 
 
-def get_rgbnir_relabel_command(bands: list[GdalInfoBand]) -> list[str] | None:
-    """Get the `gdal_edit` command needed to fix a mislabelled RGBNIR TIFF, if any.
-
-    Args:
-        bands: the bands of the TIFF from `gdalinfo`
-
-    Returns:
-        the relabel command, or None if the bands don't need relabelling
-    """
-    labels = [band.get("colorInterpretation") for band in bands]
-    if len(labels) != 4:
-        return None
-    # Some RGBNIR files have band 4 (NIR) mislabelled as Alpha
-    if labels[3] == "Alpha":
-        return get_relabel_colorinterp_command()
-    # The satellite mosaics arrive labelled Gray/Undefined/Undefined + Undefined/NIR instead of Red/Green/Blue/NIR
-    if labels[:3] == ["Gray", "Undefined", "Undefined"] and labels[3] in ["Undefined", "NIR"]:
-        return get_relabel_gray_undefined_rgbnir_command()
-    return None
-
-
 def run_standardising(
     tiles_to_process: list[TileFiles],
     standardising_config: StandardisingConfig,
@@ -213,7 +192,7 @@ def standardising(
         vrt_add_alpha = check_vrt_alpha(source_files, config.gdal_preset)
 
         # Relabel mislabelled RGBNIR bands (e.g. band 4 as Alpha, or Gray/Undefined) so the bands are picked correctly
-        if config.gdal_preset == "rgbnir_zstd":
+        if config.gdal_preset == CompressionPreset.RGBNIR_ZSTD.value:
             for source_file in source_files:
                 if is_tiff(source_file):
                     relabel_command = get_rgbnir_relabel_command(gdal_info(source_file)["bands"])
@@ -303,6 +282,27 @@ def get_prj_tfw_sidecars(tiff: FileTiff, target_path: str) -> list[str]:
     ]
     write_sidecars(sidecars, target_path)
     return sidecars
+
+
+def get_rgbnir_relabel_command(bands: list[GdalInfoBand]) -> list[str] | None:
+    """Get the `gdal_edit` command needed to fix a mislabelled RGBNIR TIFF, if any.
+
+    Args:
+        bands: the bands of the TIFF from `gdalinfo`
+
+    Returns:
+        the relabel command, or None if the bands don't need relabelling
+    """
+    labels = [band.get("colorInterpretation") for band in bands]
+    if len(labels) != 4:
+        return None
+    # Some RGBNIR files have band 4 (NIR) mislabelled as Alpha
+    if labels[3] == "Alpha":
+        return get_relabel_colorinterp_command()
+    # The satellite mosaics arrive labelled Gray/Undefined/Undefined + Undefined/NIR instead of Red/Green/Blue/NIR
+    if labels[:3] == ["Gray", "Undefined", "Undefined"] and labels[3] in ["Undefined", "NIR"]:
+        return get_relabel_gray_undefined_rgbnir_command()
+    return None
 
 
 def check_vrt_alpha(source_files: list[str], preset: str) -> bool:
