@@ -1,0 +1,92 @@
+{
+  "type": "Collection",
+  "stac_version": "1.0.0",
+  "id": "01HSNAPSHOTRESUPPLY000000000",
+  "title": "Hawke's Bay 0.3m Rural Aerial Photos (2023)",
+  "description": "Orthophotography within the Hawke's Bay region captured in the 2023 flying season.",
+  "license": "CC-BY-4.0",
+  "links": [
+    {
+      "rel": "self",
+      "href": "./collection.json",
+      "type": "application/json"
+    },
+    {
+      "href": "./BQ31_5000_0102.json",
+      "rel": "item",
+      "type": "application/geo+json",
+      "file:checksum": "12200afdce2ebce8c22c9c4c8e4b289703492ad56c01e6626d843feeee75eae68d4e"
+    },
+    {
+      "href": "./BQ31_5000_0101.json",
+      "rel": "item",
+      "type": "application/geo+json",
+      "file:checksum": "12205c417d32f45bb87e9a1903b0288e764009ff58dd3860418dd421613d23d9ef73"
+    }
+  ],
+  "providers": [
+    {
+      "name": "Toitū Te Whenua Land Information New Zealand",
+      "roles": [
+        "host",
+        "processor"
+      ]
+    },
+    {
+      "name": "Aerial Surveys",
+      "roles": [
+        "producer"
+      ]
+    },
+    {
+      "name": "Hawke's Bay Regional Council",
+      "roles": [
+        "licensor"
+      ]
+    }
+  ],
+  "linz:lifecycle": "completed",
+  "linz:geospatial_category": "rural-aerial-photos",
+  "linz:region": "hawkes-bay",
+  "linz:security_classification": "unclassified",
+  "linz:slug": "hawkes-bay_2023_0.3m",
+  "gsd": 0.3,
+  "created": "2024-01-01T00:00:00Z",
+  "updated": "2025-06-01T00:00:00Z",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          1750000.0,
+          5899000.0,
+          1752000.0,
+          5900000.0
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2023-02-01T00:00:00Z",
+          "2023-02-03T00:00:00Z"
+        ]
+      ]
+    }
+  },
+  "assets": {
+    "capture_area": {
+      "href": "./capture-area.geojson",
+      "title": "Capture area",
+      "description": "Boundary of the total capture area for this collection. Excludes nodata areas in the source data. Geometries are simplified.",
+      "type": "application/geo+json",
+      "roles": [
+        "metadata"
+      ],
+      "file:checksum": "1220a23126370f50c373746134f12d3b39e4d55e2b7bd5917154e096a979762c3901",
+      "file:size": 209
+    }
+  },
+  "stac_extensions": [
+    "https://stac-extensions.github.io/file/v2.0.0/schema.json"
+  ]
+}
