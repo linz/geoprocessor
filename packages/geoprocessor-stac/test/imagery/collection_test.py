@@ -971,6 +971,12 @@ def _expected_christchurch_basemaps_links() -> list[dict[str, str]]:
     """Real Basemaps links for christchurch_2025_0.075m, checked against the live service."""
     return [
         {
+            "rel": "related",
+            "href": "https://basemaps.linz.govt.nz/v1/link/christchurch-2025-0.075m",
+            "type": "text/html",
+            "title": "View in LINZ Basemaps",
+        },
+        {
             "rel": "xyz",
             "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/WebMercatorQuad/{z}/{x}/{y}.webp"
             f"?api={BASEMAPS_API_KEY}",
@@ -994,12 +1000,6 @@ def _expected_christchurch_basemaps_links() -> list[dict[str, str]]:
             "wmts:layer": "christchurch-2025-0.075m",
             "wmts:encoding": "rest",
             "title": "Basemaps WMTS (NZTM2000Quad)",
-        },
-        {
-            "rel": "related",
-            "href": "https://basemaps.linz.govt.nz/v1/link/christchurch-2025-0.075m",
-            "type": "text/html",
-            "title": "View in LINZ Basemaps",
         },
     ]
 
@@ -1042,6 +1042,29 @@ def test_basemaps_links_keep_other_related_links(fake_collection_context: Collec
     collection.add_basemaps_links()
 
     assert other_link in collection.stac["links"]
+
+
+def test_basemaps_viewer_link_after_root_and_self(fake_collection_context: CollectionContext) -> None:
+    collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
+    collection.stac["links"] = [
+        {"rel": "root", "href": "https://nz-imagery.s3.ap-southeast-2.amazonaws.com/catalog.json", "type": "application/json"},
+        {"rel": "self", "href": "./collection.json", "type": "application/json"},
+        {"rel": "item", "href": "./item_a.json", "type": "application/geo+json"},
+        {"rel": "item", "href": "./item_b.json", "type": "application/geo+json"},
+    ]
+
+    collection.add_basemaps_links()
+
+    assert [link["rel"] for link in collection.stac["links"]] == [
+        "root",
+        "self",
+        "related",
+        "xyz",
+        "wmts",
+        "wmts",
+        "item",
+        "item",
+    ]
 
 
 def test_capture_dates_added(fake_collection_context: CollectionContext) -> None:

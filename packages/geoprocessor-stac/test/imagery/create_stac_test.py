@@ -346,6 +346,12 @@ def test_create_collection_adds_basemaps_links(fake_collection_context: Collecti
     basemaps_links = [link for link in collection.stac["links"] if ImageryCollection.is_basemaps_link(link)]
     assert basemaps_links == [
         {
+            "rel": "related",
+            "href": "https://basemaps.linz.govt.nz/v1/link/christchurch-2025-0.075m",
+            "type": "text/html",
+            "title": "View in LINZ Basemaps",
+        },
+        {
             "rel": "xyz",
             "href": "https://basemaps.linz.govt.nz/v1/tiles/christchurch-2025-0.075m/WebMercatorQuad/{z}/{x}/{y}.webp"
             f"?api={BASEMAPS_API_KEY}",
@@ -369,12 +375,6 @@ def test_create_collection_adds_basemaps_links(fake_collection_context: Collecti
             "wmts:layer": "christchurch-2025-0.075m",
             "wmts:encoding": "rest",
             "title": "Basemaps WMTS (NZTM2000Quad)",
-        },
-        {
-            "rel": "related",
-            "href": "https://basemaps.linz.govt.nz/v1/link/christchurch-2025-0.075m",
-            "type": "text/html",
-            "title": "View in LINZ Basemaps",
         },
     ]
 

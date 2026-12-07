@@ -558,41 +558,50 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         return rel in ("xyz", "wmts") or (rel == "related" and href.startswith(f"{BASEMAPS_LINK_URL}/"))
 
     def add_basemaps_links(self) -> None:
-        """Add or update the basemap URLs to the stac and add extension if needed."""
+        """Add or update the Basemaps links and add the web-map-links extension if needed.
+
+        All Basemaps links go straight after the root/self links, above the item links,
+        so they're easy to find in the JSON: the viewer link first, then XYZ and WMTS.
+        """
         layer = self.stac["linz:slug"].replace("_", "-")
-        self.stac["links"] = [link for link in self.stac["links"] if not self.is_basemaps_link(link)]
-        self.stac["links"].extend(
-            [
-                {
-                    "rel": "xyz",
-                    "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/{{z}}/{{x}}/{{y}}.webp?api={BASEMAPS_API_KEY}",
-                    "type": "image/webp",
-                    "title": "Basemaps XYZ (WebMercatorQuad)",
-                },
-                {
-                    "rel": "wmts",
-                    "type": "application/xml",
-                    "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/WMTSCapabilities.xml?api={BASEMAPS_API_KEY}",
-                    "wmts:layer": layer,
-                    "wmts:encoding": "rest",
-                    "title": "Basemaps WMTS (WebMercatorQuad)",
-                },
-                {
-                    "rel": "wmts",
-                    "type": "application/xml",
-                    "href": f"{BASEMAPS_TILES_URL}/{layer}/NZTM2000Quad/WMTSCapabilities.xml?api={BASEMAPS_API_KEY}",
-                    "wmts:layer": layer,
-                    "wmts:encoding": "rest",
-                    "title": "Basemaps WMTS (NZTM2000Quad)",
-                },
-                {
-                    "rel": "related",
-                    "href": f"{BASEMAPS_LINK_URL}/{layer}",
-                    "type": "text/html",
-                    "title": "View in LINZ Basemaps",
-                },
-            ]
-        )
+        links = [link for link in self.stac["links"] if not self.is_basemaps_link(link)]
+
+        insert_at = 0
+        for index, link in enumerate(links):
+            if link.get("rel") in ("root", "self"):
+                insert_at = index + 1
+
+        links[insert_at:insert_at] = [
+            {
+                "rel": "related",
+                "href": f"{BASEMAPS_LINK_URL}/{layer}",
+                "type": "text/html",
+                "title": "View in LINZ Basemaps",
+            },
+            {
+                "rel": "xyz",
+                "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/{{z}}/{{x}}/{{y}}.webp?api={BASEMAPS_API_KEY}",
+                "type": "image/webp",
+                "title": "Basemaps XYZ (WebMercatorQuad)",
+            },
+            {
+                "rel": "wmts",
+                "type": "application/xml",
+                "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/WMTSCapabilities.xml?api={BASEMAPS_API_KEY}",
+                "wmts:layer": layer,
+                "wmts:encoding": "rest",
+                "title": "Basemaps WMTS (WebMercatorQuad)",
+            },
+            {
+                "rel": "wmts",
+                "type": "application/xml",
+                "href": f"{BASEMAPS_TILES_URL}/{layer}/NZTM2000Quad/WMTSCapabilities.xml?api={BASEMAPS_API_KEY}",
+                "wmts:layer": layer,
+                "wmts:encoding": "rest",
+                "title": "Basemaps WMTS (NZTM2000Quad)",
+            },
+        ]
+        self.stac["links"] = links
 
         self.stac["stac_extensions"] = self.stac.get("stac_extensions", [])
 
