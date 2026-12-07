@@ -7,7 +7,12 @@ from geoprocessor_common.data_type import DataType
 from geoprocessor_common.epsg import EpsgNumber
 from geoprocessor_gdal.gdal.gdal_presets import CompressionPreset
 from geoprocessor_gdal.rescale_range import RescaleRange
-from geoprocessor_gdal.standardising import StandardisingConfig, apply_gdal_transformation, detect_mislabelled_rgbnir_bands
+from geoprocessor_gdal.standardising import (
+    StandardisingConfig,
+    apply_gdal_transformation,
+    detect_gray_undefined_rgbnir_bands,
+    detect_mislabelled_rgbnir_bands,
+)
 from pytest import CaptureFixture, raises
 from pytest_subtests import SubTests
 
@@ -112,8 +117,6 @@ def test_apply_gdal_transformation_rescales_each_output_band(tmp_path: Path) -> 
 
 def test_detect_mislabelled_rgbnir_bands(subtests: SubTests) -> None:
     cases = [
-        (["Gray", "Undefined", "Undefined", "Undefined"], True),
-        (["Gray", "Undefined", "Undefined", "NIR"], True),
         (["Red", "Green", "Blue", "Alpha"], True),
         (["Red", "Green", "Blue", "NIR"], False),
     ]
@@ -126,5 +129,26 @@ def test_detect_mislabelled_rgbnir_bands(subtests: SubTests) -> None:
 
             with patch("geoprocessor_gdal.standardising.gdal_info", return_value=gdalinfo):
                 result = detect_mislabelled_rgbnir_bands(["some_file.tiff"])
+
+            assert result == expected
+
+
+def test_detect_gray_undefined_rgbnir_bands(subtests: SubTests) -> None:
+    cases = [
+        (["Gray", "Undefined", "Undefined", "Undefined"], True),
+        (["Gray", "Undefined", "Undefined", "NIR"], True),
+        (["Red", "Green", "Blue", "NIR"], False),
+        (["Red", "Green", "NIR", "Blue"], False),
+        (["Undefined", "Undefined", "Undefined", "Undefined"], False),
+    ]
+
+    for labels, expected in cases:
+        with subtests.test(msg=", ".join(labels)):
+            gdalinfo = fake_gdalinfo()
+            for label in labels:
+                add_band(gdalinfo, color_interpretation=label)
+
+            with patch("geoprocessor_gdal.standardising.gdal_info", return_value=gdalinfo):
+                result = detect_gray_undefined_rgbnir_bands(["some_file.tiff"])
 
             assert result == expected

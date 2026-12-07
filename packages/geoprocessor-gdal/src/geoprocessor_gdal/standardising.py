@@ -22,6 +22,7 @@ from geoprocessor_gdal.gdal.gdal_commands import (
     get_fillnodata_command,
     get_gdal_command,
     get_relabel_colorinterp_command,
+    get_relabel_gray_undefined_rgbnir_command,
     get_transform_srs_command,
 )
 from geoprocessor_gdal.gdal.gdal_footprint import create_footprint
@@ -189,12 +190,19 @@ def standardising(
         # Determine if VRT needs alpha
         vrt_add_alpha = check_vrt_alpha(source_files, config.gdal_preset)
 
-        # Relabel RGBNIR bands as Red, Green, Blue, NIR if mislabelled (e.g. band 4 as Alpha, or Gray/Undefined)
+        # Force RGBNIR Band 4 colorInterpretation to NIR if mislabelled as Alpha
         if (config.gdal_preset == "rgbnir_zstd") and (detect_mislabelled_rgbnir_bands(source_files)):
             for source_file in source_files:
                 if is_tiff(source_file):
-                    get_log().info("Relabelling RGBNIR bands as Red, Green, Blue, NIR", path=source_file)
+                    get_log().info("Relabelling RGBNIR Band 4 as NIR", path=source_file)
                     run_gdal(get_relabel_colorinterp_command(), source_file, None)
+
+        # Satellite mosaics arrive labelled Gray/Undefined/Undefined + Undefined/NIR instead of Red/Green/Blue/NIR
+        if (config.gdal_preset == "rgbnir_zstd") and (detect_gray_undefined_rgbnir_bands(source_files)):
+            for source_file in source_files:
+                if is_tiff(source_file):
+                    get_log().info("Relabelling Gray/Undefined RGBNIR bands as Red, Green, Blue, NIR", path=source_file)
+                    run_gdal(get_relabel_gray_undefined_rgbnir_command(), source_file, None)
 
         # Create base VRT file
         current_working_file = create_vrt(
@@ -285,12 +293,20 @@ def detect_mislabelled_rgbnir_bands(source_files: list[str]) -> bool:
     for file in source_files:
         if is_tiff(file):
             bands = gdal_info(file)["bands"]
-            # Some RGBNIR files have band 4 (NIR) mislabelled as Alpha
+            # Check if the 4th band is labelled 'Alpha'
             if bands[3].get("colorInterpretation", "") == "Alpha":
                 return True
-            # Some RGBNIR files (e.g. satellite mosaics) have Gray/Undefined labels instead of Red/Green/Blue
-            labels = {band.get("colorInterpretation") for band in bands[:3]}
-            if labels != {"Red", "Green", "Blue"}:
+    return False
+
+
+def detect_gray_undefined_rgbnir_bands(source_files: list[str]) -> bool:
+    """Check if RGBNIR bands are labelled Gray, Undefined, Undefined, then Undefined or NIR."""
+    for file in source_files:
+        if is_tiff(file):
+            bands = gdal_info(file)["bands"]
+            labels = [band.get("colorInterpretation") for band in bands]
+            # The satellite mosaics arrive with this labelling instead of Red, Green, Blue, NIR
+            if len(labels) == 4 and labels[:3] == ["Gray", "Undefined", "Undefined"] and labels[3] in ["Undefined", "NIR"]:
                 return True
     return False
 
