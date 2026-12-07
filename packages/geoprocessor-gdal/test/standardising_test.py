@@ -2,12 +2,16 @@ from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
 
-from fake_gdalinfo import fake_gdalinfo
+from fake_gdalinfo import add_band, fake_gdalinfo
 from geoprocessor_common.data_type import DataType
 from geoprocessor_common.epsg import EpsgNumber
 from geoprocessor_gdal.gdal.gdal_presets import CompressionPreset
 from geoprocessor_gdal.rescale_range import RescaleRange
-from geoprocessor_gdal.standardising import StandardisingConfig, apply_gdal_transformation
+from geoprocessor_gdal.standardising import (
+    StandardisingConfig,
+    apply_gdal_transformation,
+    get_rgbnir_relabel_command,
+)
 from pytest import CaptureFixture, raises
 from pytest_subtests import SubTests
 
@@ -108,3 +112,36 @@ def test_apply_gdal_transformation_rescales_each_output_band(tmp_path: Path) -> 
     assert "-exponent_4" not in command
     assert "LINZ_RESCALE_RANGE=301,4012" in command
     assert "LINZ_RESCALE_GAMMA=1.3" in command
+
+
+def test_get_rgbnir_relabel_command(subtests: SubTests) -> None:
+    alpha_relabel = ["gdal_edit", "-colorinterp_4", "NIR"]
+    gray_undefined_relabel = [
+        "gdal_edit",
+        "-colorinterp_1",
+        "red",
+        "-colorinterp_2",
+        "green",
+        "-colorinterp_3",
+        "blue",
+        "-colorinterp_4",
+        "NIR",
+    ]
+    cases = [
+        (["Red", "Green", "Blue", "Alpha"], alpha_relabel),
+        (["Gray", "Undefined", "Undefined", "Undefined"], gray_undefined_relabel),
+        (["Gray", "Undefined", "Undefined", "NIR"], gray_undefined_relabel),
+        (["Red", "Green", "Blue", "NIR"], None),
+        (["Red", "Green", "NIR", "Blue"], None),
+        (["Undefined", "Undefined", "Undefined", "Undefined"], None),
+        (["Red", "Green", "Blue", "NIR", "Alpha"], None),
+        (["Gray", "Undefined", "Undefined"], None),
+    ]
+
+    for labels, expected in cases:
+        with subtests.test(msg=", ".join(labels)):
+            gdalinfo = fake_gdalinfo()
+            for label in labels:
+                add_band(gdalinfo, color_interpretation=label)
+
+            assert get_rgbnir_relabel_command(gdalinfo["bands"]) == expected
