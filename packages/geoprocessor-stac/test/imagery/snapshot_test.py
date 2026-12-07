@@ -67,19 +67,28 @@ def fixed_build_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIT_VERSION", "v0.0.0-snapshot")
 
 
-def assert_matches_snapshot(name: str, stac: dict[str, Any]) -> None:
-    """Compare `stac` with `test/data/snapshots/<name>.json`, or (re)write it when `UPDATE_SNAPSHOTS=1`."""
-    snapshot_path = SNAPSHOT_DIR / f"{name}.json"
-    actual = json.loads(json.dumps(stac))  # normalise tuples, enums, etc. to plain JSON values
+def assert_matches_snapshots(snapshots: dict[str, dict[str, Any]]) -> None:
+    """Compare each STAC document with `test/data/snapshots/<name>.json`.
+
+    When `UPDATE_SNAPSHOTS=1`, (re)write all the files instead, then skip the test: an update run
+    compares nothing, so it must never be reported as a pass (e.g. if the variable leaked into CI).
+    """
+    # normalise tuples, enums, etc. to plain JSON values
+    actuals = {name: json.loads(json.dumps(stac)) for name, stac in snapshots.items()}
 
     if os.environ.get("UPDATE_SNAPSHOTS") == "1":
-        snapshot_path.parent.mkdir(parents=True, exist_ok=True)
-        snapshot_path.write_text(json.dumps(actual, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        return
+        SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
+        for name, actual in actuals.items():
+            (SNAPSHOT_DIR / f"{name}.json").write_text(
+                json.dumps(actual, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            )
+        pytest.skip(f"UPDATE_SNAPSHOTS=1: wrote {', '.join(actuals)}; nothing was compared")
 
-    assert snapshot_path.exists(), f"Missing snapshot {snapshot_path}. Run with UPDATE_SNAPSHOTS=1 to create it."
-    expected = json.loads(snapshot_path.read_text(encoding="utf-8"))
-    assert actual == expected
+    for name, actual in actuals.items():
+        snapshot_path = SNAPSHOT_DIR / f"{name}.json"
+        assert snapshot_path.exists(), f"Missing snapshot {snapshot_path}. Run with UPDATE_SNAPSHOTS=1 to create it."
+        expected = json.loads(snapshot_path.read_text(encoding="utf-8"))
+        assert actual == expected, f"{name} does not match its snapshot"
 
 
 def make_item(
@@ -117,8 +126,7 @@ def run_case(name: str, context: CollectionContext, tmp_path: Path, with_capture
         uri=tmp_path.as_posix(),
     )
 
-    assert_matches_snapshot(f"{name}_item", items[0])
-    assert_matches_snapshot(f"{name}_collection", collection.stac)
+    assert_matches_snapshots({f"{name}_item": items[0], f"{name}_collection": collection.stac})
 
 
 def test_snapshot_imagery(tmp_path: Path) -> None:
@@ -222,5 +230,4 @@ def test_snapshot_resupply(tmp_path: Path) -> None:
     )
 
     assert collection.stac["id"] == context.collection_id
-    assert_matches_snapshot("resupply_item", resupplied_item)
-    assert_matches_snapshot("resupply_collection", collection.stac)
+    assert_matches_snapshots({"resupply_item": resupplied_item, "resupply_collection": collection.stac})
