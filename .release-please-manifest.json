@@ -1,7 +1,7 @@
 {
-  ".": "11.3.0",
+  ".": "11.3.1",
   "packages/geoprocessor-common": "1.2.0",
-  "packages/geoprocessor-gdal": "1.2.0",
+  "packages/geoprocessor-gdal": "1.2.1",
   "packages/geoprocessor-pdal": "1.1.0",
   "packages/geoprocessor-pointcloud": "1.1.0",
   "packages/geoprocessor-raster": "2.1.0",

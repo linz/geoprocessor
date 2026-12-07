@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/linz/geoprocessor/compare/geoprocessor-gdal-v1.2.0...geoprocessor-gdal-v1.2.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* relabel RGBNIR imagery with Gray/Undefined band labels TDE-2299 ([#1778](https://github.com/linz/geoprocessor/issues/1778)) ([0a64486](https://github.com/linz/geoprocessor/commit/0a64486864399953cebe4d849fd8c38ec3bf597b))
+
 ## [1.2.0](https://github.com/linz/geoprocessor/compare/geoprocessor-gdal-v1.1.0...geoprocessor-gdal-v1.2.0) (2026-12-02)
 
 

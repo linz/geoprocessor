@@ -1,5 +1,12 @@
 # Changelog
 
+## [11.3.1](https://github.com/linz/geoprocessor/compare/v11.3.0...v11.3.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* relabel RGBNIR imagery with Gray/Undefined band labels TDE-2299 ([#1778](https://github.com/linz/geoprocessor/issues/1778)) ([0a64486](https://github.com/linz/geoprocessor/commit/0a64486864399953cebe4d849fd8c38ec3bf597b))
+
 ## [11.3.0](https://github.com/linz/geoprocessor/compare/v11.2.0...v11.3.0) (2026-12-02)
 
 
