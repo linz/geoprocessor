@@ -8,8 +8,8 @@ The naming rules come from:
 from typing import Any, TypedDict
 
 from geoprocessor_common.datetimes import convert_utc_to_nz_datetime, parse_rfc_3339_datetime
-from geoprocessor_stac.imagery.collection_context import CollectionContext
-from geoprocessor_stac.imagery.constants import (
+from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.constants import (
     ANCILLARY_AERIAL_PHOTOS,
     ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS,
     DATA_CATEGORIES,
