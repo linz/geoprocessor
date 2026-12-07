@@ -6,16 +6,16 @@ from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import get_file_name_from_path
 from geoprocessor_common.files.fs import NoSuchFileError, read
 from geoprocessor_common.geometry import BoundingBox, GeojsonPolygon
-from geoprocessor_stac.imagery.capture_area import get_capture_area_description
-from geoprocessor_stac.imagery.collection import COLLECTION_FILE_NAME, ImageryCollection
-from geoprocessor_stac.imagery.collection_context import CollectionContext
-from geoprocessor_stac.imagery.item import (
+from geoprocessor_raster.stac.capture_area import get_capture_area_description
+from geoprocessor_raster.stac.collection import COLLECTION_FILE_NAME, ImageryCollection
+from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.item import (
     ImageryItem,
     STACAsset,
     STACProcessing,
     STACProcessingPackage,
 )
-from geoprocessor_stac.imagery.title_description import make_description, make_title
+from geoprocessor_raster.stac.title_description import make_description, make_title
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.util.media_type import StacMediaType
 from linz_logger import get_log
