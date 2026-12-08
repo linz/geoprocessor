@@ -8,11 +8,14 @@ version = "2.1.0"
 description = "Command line tools for raster (GDAL) LINZ geoprocessor workflows"
 requires-python = "~=3.15.2"
 dependencies = [
+    "boto3",
     "geoprocessor-common",
     "geoprocessor-gdal",
     "geoprocessor-stac",
     "linz-logger>=0.13.1",
     "numpy",
+    "python-ulid",
+    "shapely>=2.0",
 ]
 
 [project.scripts]
