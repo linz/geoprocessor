@@ -8,19 +8,12 @@ version = "2.2.0"
 description = "STAC utilities for LINZ geoprocessor workflows"
 requires-python = "~=3.15.2"
 dependencies = [
-    "boto3",
     "geoprocessor-common",
-    "linz-logger>=0.13.1",
-    "python-ulid",
-    "shapely>=2.0",
 ]
 
 [dependency-groups]
 dev = [
-    "moto>=4.2",
-    "mypy-boto3-s3",
     "pytest",
-    "pytest-subtests",
 ]
 
 [tool.pytest.ini_options]
