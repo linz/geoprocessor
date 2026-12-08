@@ -1,4 +1,4 @@
-from geoprocessor_stac.imagery.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import CollectionContext
 from pytest_subtests import SubTests
 
 

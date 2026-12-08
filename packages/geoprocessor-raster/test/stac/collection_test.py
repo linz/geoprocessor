@@ -11,13 +11,13 @@ from geoprocessor_common.data_type import DataType
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_common.files.fs import read, write
 from geoprocessor_common.geometry import GeojsonPolygon
-from geoprocessor_stac.imagery.collection import WARN_NO_PUBLISHED_CAPTURE_AREA, ImageryCollection
-from geoprocessor_stac.imagery.collection_context import CollectionContext
-from geoprocessor_stac.imagery.item import ImageryItem, STACAsset
-from geoprocessor_stac.imagery.provider import ProviderRole
-from geoprocessor_stac.imagery.title_description import make_description, make_title
-from geoprocessor_stac.testing.generators import any_stac_processing
-from geoprocessor_stac.testing.helpers import any_epoch_datetime_string, fake_linz_slug
+from geoprocessor_raster.stac.collection import WARN_NO_PUBLISHED_CAPTURE_AREA, ImageryCollection
+from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.item import ImageryItem, STACAsset
+from geoprocessor_raster.stac.title_description import make_description, make_title
+from geoprocessor_raster.testing.generators import any_stac_processing
+from geoprocessor_raster.testing.helpers import any_epoch_datetime_string, fake_linz_slug
+from geoprocessor_stac.provider import ProviderRole
 from geoprocessor_stac.util.STAC_VERSION import STAC_VERSION
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from pytest import CaptureFixture
