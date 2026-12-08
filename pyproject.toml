@@ -45,7 +45,7 @@ pythonpath = [
     "packages/geoprocessor-common/test",
     "packages/geoprocessor-gdal/test",
     "packages/geoprocessor-pdal/test",
-    "packages/geoprocessor-stac/test",
+    "packages/geoprocessor-raster/test",
 ]
 
 [tool.uv]

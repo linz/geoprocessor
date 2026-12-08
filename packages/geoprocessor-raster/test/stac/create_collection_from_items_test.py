@@ -8,13 +8,13 @@ import pytest
 from boto3 import client
 from geoprocessor_common.files.fs_s3 import write
 from geoprocessor_common.geometry import GeojsonPolygon
-from geoprocessor_stac.imagery.collection import ImageryCollection
-from geoprocessor_stac.imagery.collection_context import CollectionContext
-from geoprocessor_stac.imagery.create_collection_from_items import NoItemsError, create_collection_from_items
-from geoprocessor_stac.imagery.item import ImageryItem
+from geoprocessor_raster.stac.collection import ImageryCollection
+from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.create_collection_from_items import NoItemsError, create_collection_from_items
+from geoprocessor_raster.stac.item import ImageryItem
+from geoprocessor_raster.testing.generators import any_stac_asset, any_stac_processing
+from geoprocessor_raster.testing.helpers import any_epoch_datetime_string
 from geoprocessor_stac.json_codec import dict_to_json_bytes
-from geoprocessor_stac.testing.generators import any_stac_asset, any_stac_processing
-from geoprocessor_stac.testing.helpers import any_epoch_datetime_string
 from moto import mock_aws
 from moto.s3.responses import DEFAULT_REGION_NAME
 from pytest import CaptureFixture, raises

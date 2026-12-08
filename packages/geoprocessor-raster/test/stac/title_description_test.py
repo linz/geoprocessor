@@ -4,10 +4,10 @@ from decimal import Decimal
 
 import pytest
 from geoprocessor_common.data_type import DataType
-from geoprocessor_stac.imagery.collection import ImageryCollection
-from geoprocessor_stac.imagery.collection_context import CollectionContext
-from geoprocessor_stac.imagery.title_description import MissingMetadataError, make_description, make_title
-from geoprocessor_stac.testing.helpers import any_epoch_datetime_string, fake_linz_slug
+from geoprocessor_raster.stac.collection import ImageryCollection
+from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.title_description import MissingMetadataError, make_description, make_title
+from geoprocessor_raster.testing.helpers import any_epoch_datetime_string, fake_linz_slug
 from pytest import mark, param
 from pytest_subtests import SubTests
 

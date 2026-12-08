@@ -2,7 +2,7 @@ from decimal import Decimal
 from sys import float_info
 from typing import cast
 
-from geoprocessor_stac.imagery.capture_area import extract_polygons, generate_capture_area, merge_polygons, to_feature
+from geoprocessor_raster.stac.capture_area import extract_polygons, generate_capture_area, merge_polygons, to_feature
 from pytest_subtests import SubTests
 from shapely import get_exterior_ring, is_ccw
 from shapely.geometry import GeometryCollection, LineString, MultiPolygon, Point, Polygon, shape
