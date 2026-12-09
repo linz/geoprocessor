@@ -46,8 +46,11 @@ def get_classification_classes(classification_counts: dict[int, int]) -> list[Cl
         one Class Object per code, sorted by code. Codes that are not ASPRS standard classes are named `class-<code>`.
 
     Example:
-        >>> get_classification_classes({6: 237, 2: 263})
-        [{'value': 2, 'name': 'ground', 'title': 'Ground', 'count': 263}, {'value': 6, 'name': 'building', 'title': 'Building', 'count': 237}]
+        >>> ground, building = get_classification_classes({6: 237, 2: 263})
+        >>> ground
+        {'value': 2, 'name': 'ground', 'title': 'Ground', 'count': 263}
+        >>> building
+        {'value': 6, 'name': 'building', 'title': 'Building', 'count': 237}
         >>> get_classification_classes({64: 10})
         [{'value': 64, 'name': 'class-64', 'title': 'Class 64', 'count': 10}]
     """
