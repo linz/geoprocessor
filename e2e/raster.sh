@@ -81,7 +81,7 @@ near_infrared_aerial_imagery() {
 
 # 16-bit RGBNIR stays 16-bit, and is written as a BigTIFF as the tiles can exceed 4GB
 near_infrared_aerial_imagery_uint16() {
-  run standardise-validate --from-file ./tests/data/nir_uint16.json --preset rgbnir_zstd --data-type uint16 --target-epsg 2193 --source-epsg 2193 --target /tmp/ --collection-id 123 --start-datetime 2023-01-01 --end-datetime 2023-01-01 --gsd 0.12 --scale-to-resolution 0.12,0.12 --create-footprints=true --current-datetime=2010-09-18T12:34:56Z
+  run standardise-validate --from-file ./tests/data/nir_uint16.json --preset rgbnir_zstd --data-type uint16 --target-epsg 2193 --source-epsg 2193 --target /tmp/ --collection-id 123 --start-datetime 2023-01-01 --end-datetime 2023-01-01 --gsd 2.4 --scale-to-resolution 2.4,2.4 --create-footprints=true --current-datetime=2010-09-18T12:34:56Z
   cmp --silent "${directory}/CB19_5000_0202.tiff" "$(expected CB19_5000_0202_uint16.tiff)"
 }
 
