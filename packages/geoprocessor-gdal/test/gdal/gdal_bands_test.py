@@ -183,7 +183,7 @@ def test_fix_mislabelled_rgb_bands(subtests: SubTests) -> None:
         (["Gray", "Alpha"], ["Gray", "Alpha"]),
         (["Red", "Green", "Blue", "Alpha"], ["Red", "Green", "Blue", "Alpha"]),
         (["Gray", "Undefined", "Undefined"], ["Gray", "Undefined", "Undefined"]),
-        (["Gray", "Undefined", "Undefined", "Undefined", "Alpha"], ["Gray", "Undefined", "Undefined", "Undefined", "Alpha"]),
+        (["Gray", "Undefined", "Undefined", "Undefined", "Alpha"], ["Red", "Green", "Blue", "NIR", "Alpha"]),
     ]
     for labels, expected in cases:
         with subtests.test(msg=", ".join(labels)):
@@ -196,3 +196,13 @@ def test_fix_mislabelled_rgb_bands(subtests: SubTests) -> None:
             assert [band["colorInterpretation"] for band in bands] == expected
             # The gdalinfo bands are not changed
             assert [band["colorInterpretation"] for band in gdalinfo["bands"]] == labels
+
+
+def test_gdal_satellite_mosaic_vrt_alpha_bands_detection() -> None:
+    gdalinfo = fake_gdalinfo()
+    for color_interpretation in ["Gray", "Undefined", "Undefined", "Undefined", "Alpha"]:
+        add_band(gdalinfo, color_interpretation=color_interpretation)
+
+    bands = get_gdal_band_offset("some_file.tiff", gdalinfo)
+
+    assert " ".join(bands) == "-b 1 -b 2 -b 3 -b 5"

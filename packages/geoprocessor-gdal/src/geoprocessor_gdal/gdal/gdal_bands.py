@@ -164,15 +164,22 @@ def fix_mislabelled_rgb_bands(bands: list[GdalInfoBand]) -> list[GdalInfoBand]:
 
     Some satellite mosaics arrive labelled Gray/Undefined/Undefined/(Undefined or NIR)
     instead of Red/Green/Blue/NIR, which would otherwise be treated as greyscale imagery.
+    Building the VRT can add an Alpha band after them, which is kept as Alpha.
     The bands are not changed on disk, only the returned labels.
 
     Args:
         bands: Bands from `gdalinfo`
 
     Returns:
-        Copies of the bands relabelled as Red/Green/Blue/NIR if they match the pattern, otherwise the bands unchanged
+        Copies of the bands relabelled as Red/Green/Blue/NIR(/Alpha) if they match the pattern,
+        otherwise the bands unchanged
     """
     labels = [band.get("colorInterpretation") for band in bands]
-    if len(labels) == 4 and labels[:3] == ["Gray", "Undefined", "Undefined"] and labels[3] in ["Undefined", "NIR"]:
-        return [{**band, "colorInterpretation": label} for band, label in zip(bands, ["Red", "Green", "Blue", "NIR"])]
+    has_vrt_alpha = len(labels) == 5 and labels[4] == "Alpha"
+    if (
+        (len(labels) == 4 or has_vrt_alpha)
+        and labels[:3] == ["Gray", "Undefined", "Undefined"]
+        and labels[3] in ["Undefined", "NIR"]
+    ):
+        return [{**band, "colorInterpretation": label} for band, label in zip(bands, ["Red", "Green", "Blue", "NIR", "Alpha"])]
     return bands
