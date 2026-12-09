@@ -7,7 +7,7 @@ from typing import Iterator
 import pytest
 from geoprocessor_common.data_type import DataType
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string
-from geoprocessor_stac.imagery.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import CollectionContext
 
 
 def fake_linz_slug() -> str:

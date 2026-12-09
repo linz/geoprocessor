@@ -4,7 +4,7 @@ from typing import cast
 
 from geoprocessor_gdal.gdal.gdalinfo import GdalInfo
 from geoprocessor_raster.create_item import create_item_from_tiff
-from geoprocessor_stac.testing.helpers import any_epoch_datetime_string
+from geoprocessor_raster.testing.helpers import any_epoch_datetime_string
 from pytest_subtests import SubTests
 
 DATA_DIR = Path(__file__).parent / "data"

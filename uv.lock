@@ -508,11 +508,14 @@ name = "geoprocessor-raster"
 version = "2.1.0"
 source = { editable = "packages/geoprocessor-raster" }
 dependencies = [
+    { name = "boto3" },
     { name = "geoprocessor-common" },
     { name = "geoprocessor-gdal" },
     { name = "geoprocessor-stac" },
     { name = "linz-logger" },
     { name = "numpy" },
+    { name = "python-ulid" },
+    { name = "shapely" },
 ]
 
 [package.dev-dependencies]
@@ -526,11 +529,14 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "boto3" },
     { name = "geoprocessor-common", editable = "packages/geoprocessor-common" },
     { name = "geoprocessor-gdal", editable = "packages/geoprocessor-gdal" },
     { name = "geoprocessor-stac", editable = "packages/geoprocessor-stac" },
     { name = "linz-logger", specifier = ">=0.13.1" },
     { name = "numpy" },
+    { name = "python-ulid" },
+    { name = "shapely", specifier = ">=2.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -547,37 +553,19 @@ name = "geoprocessor-stac"
 version = "2.2.0"
 source = { editable = "packages/geoprocessor-stac" }
 dependencies = [
-    { name = "boto3" },
     { name = "geoprocessor-common" },
-    { name = "linz-logger" },
-    { name = "python-ulid" },
-    { name = "shapely" },
 ]
 
 [package.dev-dependencies]
 dev = [
-    { name = "moto" },
-    { name = "mypy-boto3-s3" },
     { name = "pytest" },
-    { name = "pytest-subtests" },
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "boto3" },
-    { name = "geoprocessor-common", editable = "packages/geoprocessor-common" },
-    { name = "linz-logger", specifier = ">=0.13.1" },
-    { name = "python-ulid" },
-    { name = "shapely", specifier = ">=2.0" },
-]
+requires-dist = [{ name = "geoprocessor-common", editable = "packages/geoprocessor-common" }]
 
 [package.metadata.requires-dev]
-dev = [
-    { name = "moto", specifier = ">=4.2" },
-    { name = "mypy-boto3-s3" },
-    { name = "pytest" },
-    { name = "pytest-subtests" },
-]
+dev = [{ name = "pytest" }]
 
 [[package]]
 name = "identify"
