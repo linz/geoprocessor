@@ -132,7 +132,7 @@ def get_gdal_band_offset(file: str, info: GdalInfo | None = None, preset: str | 
     if info is None:
         info = gdal_info(file)
 
-    bands = info["bands"]
+    bands = fix_mislabelled_rgb_bands(info["bands"])
 
     band_alpha_arg: list[str] = []
     band_nir_arg: list[str] = []
@@ -157,3 +157,24 @@ def get_gdal_band_offset(file: str, info: GdalInfo | None = None, preset: str | 
                     band_nir_arg.extend([f"-colorinterp_{str(band["band"])}", "nir"])
 
     return rgb_bands + band_nir_arg + band_alpha_arg
+
+def fix_mislabelled_rgb_bands(bands: list[GdalInfoBand]) -> list[GdalInfoBand]:
+    """Relabel bands that are known to be mislabelled as Gray/Undefined instead of RGB(NIR).
+
+    Some satellite mosaics arrive labelled Gray/Undefined/Undefined/(Undefined or NIR)
+    instead of Red/Green/Blue/NIR, which would otherwise be treated as greyscale imagery.
+    The bands are not changed on disk, only the returned labels.
+
+    Args:
+        bands: Bands from `gdalinfo`
+
+    Returns:
+        Copies of the bands relabelled as Red/Green/Blue/NIR if they match the pattern, otherwise the bands unchanged
+    """
+    labels = [band.get("colorInterpretation") for band in bands]
+    if len(labels) == 4 and labels[:3] == ["Gray", "Undefined", "Undefined"] and labels[3] in ["Undefined", "NIR"]:
+        return [
+            {**band, "colorInterpretation": label}
+            for band, label in zip(bands, ["Red", "Green", "Blue", "NIR"])
+        ]
+    return bands
