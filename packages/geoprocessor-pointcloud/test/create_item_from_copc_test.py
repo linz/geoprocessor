@@ -1,0 +1,117 @@
+from importlib.metadata import version
+from pathlib import Path
+from typing import Any
+
+import pytest
+from geoprocessor_common.files import fs
+from geoprocessor_pdal.pdal_stats import PointCloudStats
+from geoprocessor_pointcloud.create_item import create_item_from_copc
+from geoprocessor_stac.util.stac_extensions import StacExtensions
+
+NOW = "2026-12-09T00:00:00Z"
+
+STATS = PointCloudStats(
+    count=500,
+    bbox=(1750000, 5900000.09, 1750099.63, 5900099.99),
+    bbox_wgs84=(174.6865156, -37.03423362, 174.6876553, -37.03331755),
+    geometry_wgs84={
+        "type": "Polygon",
+        "coordinates": [
+            [
+                [174.6865355, -37.0342336],
+                [174.6865156, -37.0333335],
+                [174.6876354, -37.0333175],
+                [174.6876553, -37.0342177],
+                [174.6865355, -37.0342336],
+            ]
+        ],
+    },
+    schema=[{"name": "X", "size": 8, "type": "floating"}, {"name": "Classification", "size": 1, "type": "unsigned"}],
+    classification_counts={2: 263, 6: 237},
+)
+
+
+@pytest.fixture(name="copc_file")
+def fixture_copc_file(tmp_path: Path) -> str:
+    path = tmp_path / "BY16_5000_0410.copc.laz"
+    path.write_bytes(b"copc")
+    return str(path)
+
+
+def create_item(copc_file: str, monkeypatch: pytest.MonkeyPatch, asset_checksum: str | None = None) -> dict[str, Any]:
+    monkeypatch.setenv("GIT_HASH", "abc123")
+    monkeypatch.setenv("GIT_VERSION", "v11.3.0")
+    item = create_item_from_copc(
+        copc_file,
+        "BY16_5000_0410",
+        STATS,
+        start_datetime="2024-01-01T00:00:00Z",
+        end_datetime="2024-02-01T00:00:00Z",
+        collection_id="01HQRJ",
+        pdal_version="pdal 2.10.2",
+        current_datetime=NOW,
+        asset_checksum=asset_checksum,
+    )
+    stac: dict[str, Any] = item.stac
+    return stac
+
+
+def test_the_copc_file_is_the_data_asset(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stac = create_item(copc_file, monkeypatch)
+
+    assert stac["id"] == "BY16_5000_0410"
+    assert stac["assets"] == {
+        "data": {
+            "href": "./BY16_5000_0410.copc.laz",
+            "type": "application/vnd.laszip+copc",
+            "roles": ["data"],
+            "file:checksum": fs.multihash(copc_file),
+            "created": NOW,
+            "updated": NOW,
+        }
+    }
+
+
+def test_a_known_checksum_is_used_as_it_is(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stac = create_item(copc_file, monkeypatch, asset_checksum="1220ab")
+
+    assert stac["assets"]["data"]["file:checksum"] == "1220ab"
+
+
+def test_the_processing_software_is_pdal(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stac = create_item(copc_file, monkeypatch)
+
+    assert stac["properties"]["processing:software"] == {
+        "pdal": "pdal 2.10.2",
+        "geoprocessor-pointcloud": version("geoprocessor-pointcloud"),
+        "linz/geoprocessor": "https://github.com/linz/geoprocessor/commit/abc123",
+    }
+    assert stac["properties"]["processing:version"] == "v11.3.0"
+    assert stac["properties"]["processing:datetime"] == NOW
+    assert stac["stac_extensions"] == [StacExtensions.file.value, StacExtensions.processing.value]
+
+
+def test_the_item_has_the_capture_dates(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    properties = create_item(copc_file, monkeypatch)["properties"]
+
+    assert properties["start_datetime"] == "2024-01-01T00:00:00Z"
+    assert properties["end_datetime"] == "2024-02-01T00:00:00Z"
+    assert properties["datetime"] is None
+
+
+def test_the_item_uses_the_wgs84_bounds(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stac = create_item(copc_file, monkeypatch)
+
+    assert stac["bbox"] == STATS.bbox_wgs84
+    assert stac["geometry"] == STATS.geometry_wgs84
+
+
+def test_the_item_links_to_its_collection(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stac = create_item(copc_file, monkeypatch)
+
+    assert stac["collection"] == "01HQRJ"
+    assert [(link["rel"], link["href"]) for link in stac["links"]] == [
+        ("self", "./BY16_5000_0410.json"),
+        ("collection", "./collection.json"),
+        ("parent", "./collection.json"),
+    ]

@@ -1,0 +1,53 @@
+from importlib.metadata import version
+
+from geoprocessor_common.files import fs
+from geoprocessor_common.files.files_helper import ContentType
+from geoprocessor_pdal.pdal_stats import PointCloudStats
+from geoprocessor_stac.base_item import STACItem, create_asset, create_processing
+from linz_logger import get_log
+
+
+# pylint: disable=too-many-arguments
+# pylint: disable=too-many-positional-arguments
+def create_item_from_copc(
+    asset_path: str,
+    tile_name: str,
+    stats: PointCloudStats,
+    start_datetime: str,
+    end_datetime: str,
+    collection_id: str,
+    pdal_version: str,
+    current_datetime: str,
+    asset_checksum: str | None = None,
+) -> STACItem:
+    """Create the STAC Item for a COPC file, with the file as its `data` asset.
+
+    Args:
+        asset_path: path of the COPC file (S3 or local)
+        tile_name: the tile name, used as the Item id, e.g. "BY16_5000_0410"
+        stats: what `pdal info` read from the COPC file, see `get_pdal_stats()`
+        start_datetime: start of the capture, e.g. "2024-01-01T00:00:00Z"
+        end_datetime: end of the capture
+        collection_id: id of the Collection the Item belongs to
+        pdal_version: the PDAL version that wrote the COPC file, see `get_pdal_version()`
+        current_datetime: when the Item is created, used for every `created`, `updated` and `processing:datetime`
+        asset_checksum: multihash of the COPC file, if it is already known. Defaults to None = compute it.
+
+    Returns:
+        the STAC Item
+    """
+    checksum = asset_checksum or fs.multihash(asset_path)
+
+    item = STACItem(tile_name, current_datetime)
+    item.add_asset("data", create_asset(asset_path, ContentType.COPC.value, checksum, current_datetime, roles=["data"]))
+    item.update_processing(
+        create_processing(
+            {"pdal": pdal_version, "geoprocessor-pointcloud": version("geoprocessor-pointcloud")}, current_datetime
+        )
+    )
+    item.update_datetime(start_datetime, end_datetime)
+    item.update_spatial(stats.geometry_wgs84, stats.bbox_wgs84)
+    item.add_collection(collection_id)
+
+    get_log().info("Point cloud Item created", path=asset_path)
+    return item
