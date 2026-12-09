@@ -201,6 +201,7 @@ def test_get_sample_command(subtests: SubTests) -> None:
             add_band(gdalinfo, band)
         assert get_sample_command(gdalinfo, step=1, cache_mb=32)[-6:] == ["-b", "1", "-b", "2", "-b", "3"]
 
+
 def test_get_histograms(subtests: SubTests) -> None:
     """A uint16 source is downloaded, sampled and counted at full resolution without its transparent and nodata pixels."""
     with subtests.test(msg="downloads the source and masks alpha and nodata"):

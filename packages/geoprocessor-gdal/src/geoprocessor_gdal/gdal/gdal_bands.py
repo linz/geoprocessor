@@ -158,6 +158,7 @@ def get_gdal_band_offset(file: str, info: GdalInfo | None = None, preset: str | 
 
     return rgb_bands + band_nir_arg + band_alpha_arg
 
+
 def fix_mislabelled_rgb_bands(bands: list[GdalInfoBand]) -> list[GdalInfoBand]:
     """Relabel bands that are known to be mislabelled as Gray/Undefined instead of RGB(NIR).
 
@@ -173,8 +174,5 @@ def fix_mislabelled_rgb_bands(bands: list[GdalInfoBand]) -> list[GdalInfoBand]:
     """
     labels = [band.get("colorInterpretation") for band in bands]
     if len(labels) == 4 and labels[:3] == ["Gray", "Undefined", "Undefined"] and labels[3] in ["Undefined", "NIR"]:
-        return [
-            {**band, "colorInterpretation": label}
-            for band, label in zip(bands, ["Red", "Green", "Blue", "NIR"])
-        ]
+        return [{**band, "colorInterpretation": label} for band, label in zip(bands, ["Red", "Green", "Blue", "NIR"])]
     return bands

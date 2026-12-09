@@ -2,6 +2,7 @@ from fake_gdalinfo import add_band, add_palette_band, fake_gdalinfo
 from geoprocessor_gdal.gdal.gdal_bands import fix_mislabelled_rgb_bands, get_gdal_band_offset
 from geoprocessor_gdal.gdal.gdal_presets import CompressionPreset
 from pytest import raises
+from pytest_subtests import SubTests
 
 
 def test_gdal_grey_bands() -> None:
