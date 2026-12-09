@@ -3,7 +3,9 @@ from importlib.metadata import version
 from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_pdal.pdal_stats import PointCloudStats
+from geoprocessor_pointcloud.classification import get_classification_classes
 from geoprocessor_stac.base_item import STACItem, create_asset, create_processing
+from geoprocessor_stac.util.stac_extensions import StacExtensions
 from linz_logger import get_log
 
 
@@ -22,6 +24,10 @@ def create_item_from_copc(
 ) -> STACItem:
     """Create the STAC Item for a COPC file, with the file as its `data` asset.
 
+    The Item has the point cloud extension fields (`pc:count`, `pc:type`, `pc:schemas`), and the asset lists the
+    point classes it contains with the classification extension (`classification:classes`). `pc:encoding` was removed
+    in the point cloud extension v2.0.0: the asset media type says the file is COPC.
+
     Args:
         asset_path: path of the COPC file (S3 or local)
         tile_name: the tile name, used as the Item id, e.g. "BY16_5000_0410"
@@ -39,12 +45,18 @@ def create_item_from_copc(
     checksum = asset_checksum or fs.multihash(asset_path)
 
     item = STACItem(tile_name, current_datetime)
-    item.add_asset("data", create_asset(asset_path, ContentType.COPC.value, checksum, current_datetime, roles=["data"]))
+    asset = create_asset(asset_path, ContentType.COPC.value, checksum, current_datetime, roles=["data"])
+    if stats.classification_counts:  # `classification:classes` needs at least one class
+        asset["classification:classes"] = get_classification_classes(stats.classification_counts)
+        item.add_extension(StacExtensions.classification.value)
+    item.add_asset("data", asset)
     item.update_processing(
         create_processing(
             {"pdal": pdal_version, "geoprocessor-pointcloud": version("geoprocessor-pointcloud")}, current_datetime
         )
     )
+    item.update_properties({"pc:count": stats.count, "pc:type": "lidar", "pc:schemas": stats.schema})
+    item.add_extension(StacExtensions.pointcloud.value)
     item.update_datetime(start_datetime, end_datetime)
     item.update_spatial(stats.geometry_wgs84, stats.bbox_wgs84)
     item.add_collection(collection_id)

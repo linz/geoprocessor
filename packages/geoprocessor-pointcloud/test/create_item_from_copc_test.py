@@ -1,3 +1,4 @@
+from dataclasses import replace
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
@@ -38,13 +39,15 @@ def fixture_copc_file(tmp_path: Path) -> str:
     return str(path)
 
 
-def create_item(copc_file: str, monkeypatch: pytest.MonkeyPatch, asset_checksum: str | None = None) -> dict[str, Any]:
+def create_item(
+    copc_file: str, monkeypatch: pytest.MonkeyPatch, asset_checksum: str | None = None, stats: PointCloudStats = STATS
+) -> dict[str, Any]:
     monkeypatch.setenv("GIT_HASH", "abc123")
     monkeypatch.setenv("GIT_VERSION", "v11.3.0")
     item = create_item_from_copc(
         copc_file,
         "BY16_5000_0410",
-        STATS,
+        stats,
         start_datetime="2024-01-01T00:00:00Z",
         end_datetime="2024-02-01T00:00:00Z",
         collection_id="01HQRJ",
@@ -68,6 +71,10 @@ def test_the_copc_file_is_the_data_asset(copc_file: str, monkeypatch: pytest.Mon
             "file:checksum": fs.multihash(copc_file),
             "created": NOW,
             "updated": NOW,
+            "classification:classes": [
+                {"value": 2, "name": "ground", "title": "Ground", "count": 263},
+                {"value": 6, "name": "building", "title": "Building", "count": 237},
+            ],
         }
     }
 
@@ -88,7 +95,7 @@ def test_the_processing_software_is_pdal(copc_file: str, monkeypatch: pytest.Mon
     }
     assert stac["properties"]["processing:version"] == "v11.3.0"
     assert stac["properties"]["processing:datetime"] == NOW
-    assert stac["stac_extensions"] == [StacExtensions.file.value, StacExtensions.processing.value]
+    assert StacExtensions.processing.value in stac["stac_extensions"]
 
 
 def test_the_item_has_the_capture_dates(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -115,3 +122,30 @@ def test_the_item_links_to_its_collection(copc_file: str, monkeypatch: pytest.Mo
         ("collection", "./collection.json"),
         ("parent", "./collection.json"),
     ]
+
+
+def test_the_item_has_the_point_cloud_fields(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stac = create_item(copc_file, monkeypatch)
+
+    assert stac["properties"]["pc:count"] == 500
+    assert stac["properties"]["pc:type"] == "lidar"
+    assert stac["properties"]["pc:schemas"] == STATS.schema
+    assert "pc:encoding" not in stac["properties"], "removed in the point cloud extension v2.0.0"
+
+
+def test_the_item_lists_every_extension_it_uses_once(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stac = create_item(copc_file, monkeypatch)
+
+    assert stac["stac_extensions"] == [
+        StacExtensions.classification.value,
+        StacExtensions.file.value,
+        StacExtensions.processing.value,
+        StacExtensions.pointcloud.value,
+    ]
+
+
+def test_no_classification_without_class_counts(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stac = create_item(copc_file, monkeypatch, stats=replace(STATS, classification_counts={}))
+
+    assert "classification:classes" not in stac["assets"]["data"]
+    assert StacExtensions.classification.value not in stac["stac_extensions"]
