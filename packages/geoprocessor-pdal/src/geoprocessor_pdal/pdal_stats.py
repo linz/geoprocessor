@@ -89,11 +89,13 @@ def _to_dimension_statistics(statistic: dict[str, Any]) -> DimensionStatistics:
     }
 
 
-def parse_pdal_stats(pdal_info: dict[str, Any]) -> PointCloudStats:
+def parse_pdal_stats(pdal_info: dict[str, Any], path: str | None = None) -> PointCloudStats:
     """Read the stats from the JSON output of `pdal_stats_command`.
 
     Args:
         pdal_info: the parsed `pdal info` JSON
+        path: the file PDAL read, for errors. Defaults to the `filename` PDAL reports, which is a local temporary copy
+            when the file is on S3.
 
     Raises:
         ValueError: if the output has no WGS84 bounds, which happens when the file has no CRS
@@ -104,7 +106,7 @@ def parse_pdal_stats(pdal_info: dict[str, Any]) -> PointCloudStats:
     stats = pdal_info["stats"]
     statistics = {statistic["name"]: statistic for statistic in stats["statistic"]}
     if "EPSG:4326" not in stats["bbox"]:
-        raise ValueError(f"PDAL reported no WGS84 bounds, the file may have no CRS: {pdal_info.get('filename')}")
+        raise ValueError(f"PDAL reported no WGS84 bounds, the file may have no CRS: {path or pdal_info.get('filename')}")
 
     return PointCloudStats(
         count=statistics["X"]["count"],
@@ -131,4 +133,4 @@ def get_pdal_stats(path: str) -> PointCloudStats:
         the point cloud stats
     """
     proc = run_pdal(pdal_stats_command, input_file=path)
-    return parse_pdal_stats(json.loads(proc.stdout))
+    return parse_pdal_stats(json.loads(proc.stdout), path)

@@ -109,3 +109,14 @@ def test_get_pdal_stats_runs_pdal_info_on_the_file(pdal_info: dict[str, Any]) ->
 
     run_pdal.assert_called_once_with(pdal_stats_command, input_file="s3://bucket/BY16_5000_0410.copc.laz")
     assert stats.count == 500
+
+
+def test_get_pdal_stats_names_the_original_file_in_errors(pdal_info: dict[str, Any]) -> None:
+    """`run_pdal` downloads S3 files first, so the `filename` PDAL reports is a local temporary copy."""
+    pdal_info["filename"] = "/tmp/tmpabc123/BY16_5000_0410.copc.laz"
+    del pdal_info["stats"]["bbox"]["EPSG:4326"]
+    output = CompletedProcess([], 0, json.dumps(pdal_info).encode(), b"")
+
+    with patch("geoprocessor_pdal.pdal_stats.run_pdal", return_value=output):
+        with pytest.raises(ValueError, match="no CRS: s3://bucket/BY16_5000_0410.copc.laz$"):
+            get_pdal_stats("s3://bucket/BY16_5000_0410.copc.laz")
