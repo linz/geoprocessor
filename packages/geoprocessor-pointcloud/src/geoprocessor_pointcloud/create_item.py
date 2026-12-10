@@ -43,7 +43,7 @@ def create_item_from_copc(
     Returns:
         the STAC Item
     """
-    checksum = asset_checksum or fs.multihash(asset_path)
+    checksum = fs.multihash(asset_path) if asset_checksum is None else asset_checksum
 
     item = STACItem(tile_name, current_datetime)
     asset = create_asset(asset_path, ContentType.COPC.value, checksum, current_datetime, roles=["data"])
