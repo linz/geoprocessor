@@ -556,6 +556,7 @@ version = "2.2.0"
 source = { editable = "packages/geoprocessor-stac" }
 dependencies = [
     { name = "geoprocessor-common" },
+    { name = "linz-logger" },
 ]
 
 [package.dev-dependencies]
@@ -564,7 +565,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "geoprocessor-common", editable = "packages/geoprocessor-common" }]
+requires-dist = [
+    { name = "geoprocessor-common", editable = "packages/geoprocessor-common" },
+    { name = "linz-logger", specifier = ">=0.13.1" },
+]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest" }]
