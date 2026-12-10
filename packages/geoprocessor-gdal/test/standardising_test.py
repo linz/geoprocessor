@@ -116,17 +116,6 @@ def test_apply_gdal_transformation_rescales_each_output_band(tmp_path: Path) -> 
 
 def test_get_rgbnir_relabel_command(subtests: SubTests) -> None:
     alpha_relabel = ["gdal_edit", "-colorinterp_4", "NIR"]
-    gray_undefined_relabel = [
-        "gdal_edit",
-        "-colorinterp_1",
-        "red",
-        "-colorinterp_2",
-        "green",
-        "-colorinterp_3",
-        "blue",
-        "-colorinterp_4",
-        "NIR",
-    ]
     cases = [
         (["Red", "Green", "Blue", "Alpha"], alpha_relabel),
         (["Red", "Green", "Blue", "NIR"], None),
