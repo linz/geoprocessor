@@ -9,6 +9,10 @@ def test_classes_are_sorted_by_code_with_their_point_count() -> None:
     ]
 
 
+def test_percentage_is_the_share_of_all_points_rounded_to_2_decimals() -> None:
+    assert [c["percentage"] for c in get_classification_classes({2: 225, 3: 142, 9: 10})] == [59.68, 37.67, 2.65]
+
+
 def test_standard_classes_use_the_asprs_names() -> None:
     assert [c["name"] for c in get_classification_classes({2: 1, 7: 1, 9: 1, 18: 1})] == [
         "ground",

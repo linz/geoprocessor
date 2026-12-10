@@ -34,6 +34,7 @@ class ClassificationClass(TypedDict):
     name: str
     title: str
     count: int
+    percentage: float
 
 
 def get_classification_classes(classification_counts: dict[int, int]) -> list[ClassificationClass]:
@@ -43,19 +44,23 @@ def get_classification_classes(classification_counts: dict[int, int]) -> list[Cl
         classification_counts: the number of points for each classification code, see `PointCloudStats`
 
     Returns:
-        one Class Object per code, sorted by code. Codes that are not ASPRS standard classes are named `class-<code>`.
+        one Class Object per code, sorted by code, with its `count` and its `percentage` of all the points (rounded to
+        2 decimals). Codes that are not ASPRS standard classes are named `class-<code>`.
 
     Example:
         >>> ground, building = get_classification_classes({6: 237, 2: 263})
         >>> ground
-        {'value': 2, 'name': 'ground', 'title': 'Ground', 'count': 263}
+        {'value': 2, 'name': 'ground', 'title': 'Ground', 'count': 263, 'percentage': 52.6}
         >>> building
-        {'value': 6, 'name': 'building', 'title': 'Building', 'count': 237}
+        {'value': 6, 'name': 'building', 'title': 'Building', 'count': 237, 'percentage': 47.4}
         >>> get_classification_classes({64: 10})
-        [{'value': 64, 'name': 'class-64', 'title': 'Class 64', 'count': 10}]
+        [{'value': 64, 'name': 'class-64', 'title': 'Class 64', 'count': 10, 'percentage': 100.0}]
     """
+    # every point has a Classification value, so the counts add up to the number of points (`pc:count`)
+    total = sum(classification_counts.values())
     classes: list[ClassificationClass] = []
     for value, count in sorted(classification_counts.items()):
         name, title = ASPRS_CLASSES.get(value, (f"class-{value}", f"Class {value}"))
-        classes.append({"value": value, "name": name, "title": title, "count": count})
+        percentage = round(count / total * 100, 2)
+        classes.append({"value": value, "name": name, "title": title, "count": count, "percentage": percentage})
     return classes

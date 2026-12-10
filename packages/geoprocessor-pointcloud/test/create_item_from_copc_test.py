@@ -84,8 +84,8 @@ def test_the_copc_file_is_the_data_asset(copc_file: str, monkeypatch: pytest.Mon
             "created": NOW,
             "updated": NOW,
             "classification:classes": [
-                {"value": 2, "name": "ground", "title": "Ground", "count": 263},
-                {"value": 6, "name": "building", "title": "Building", "count": 237},
+                {"value": 2, "name": "ground", "title": "Ground", "count": 263, "percentage": 52.6},
+                {"value": 6, "name": "building", "title": "Building", "count": 237, "percentage": 47.4},
             ],
         }
     }
