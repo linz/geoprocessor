@@ -1,5 +1,13 @@
 # Changelog
 
+## [11.4.0](https://github.com/linz/geoprocessor/compare/v11.3.1...v11.4.0) (2026-12-10)
+
+
+### Features
+
+* add Basemaps web-map-links to imagery STAC collections TDE-2285 ([#1770](https://github.com/linz/geoprocessor/issues/1770)) ([35a31f4](https://github.com/linz/geoprocessor/commit/35a31f40689bb46f13588d845b3f28dc0e549607))
+* basemaps viewer link TDE-2293 ([#1772](https://github.com/linz/geoprocessor/issues/1772)) ([6bb45b6](https://github.com/linz/geoprocessor/commit/6bb45b60d1c3ff9301a4746c066b4a2039f2c286))
+
 ## [11.3.1](https://github.com/linz/geoprocessor/compare/v11.3.0...v11.3.1) (2026-12-07)
 
 
