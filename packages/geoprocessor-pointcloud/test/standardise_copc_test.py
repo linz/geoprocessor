@@ -8,6 +8,7 @@ import pytest
 from boto3 import client
 from geoprocessor_common.cli.cli_helper import TileFiles
 from geoprocessor_common.files.checksum import multihash_as_hex
+from geoprocessor_common.files.fs import copy
 from geoprocessor_pdal.pdal_commands import PDALExecutionException
 from geoprocessor_pdal.pdal_stats import PointCloudStats
 from geoprocessor_pointcloud.standardise_copc import ItemSettings, get_args_parser, pdal_standardise_copc
@@ -161,8 +162,30 @@ def test_pdal_standardise_copc_writes_a_missing_item_for_an_already_processed_ti
         pdal_standardise_copc(TileFiles(output="tile", inputs=["s3://bucket/a.laz"]), SETTINGS, target=str(tmp_path))
 
     pdal_merge_copc.assert_not_called()
-    get_pdal_stats.assert_called_once_with(str(target_file))
+    get_pdal_stats.assert_called_once()
     item = json.loads((tmp_path / "tile.json").read_text())
+    assert item["assets"]["data"]["href"] == "./tile.copc.laz"
+    assert item["assets"]["data"]["file:checksum"] == multihash_as_hex(b"already processed")
+
+
+@mock_aws
+def test_pdal_standardise_copc_downloads_an_already_processed_tile_once_for_its_item(
+    tmp_path: Path, get_pdal_stats: MagicMock
+) -> None:
+    s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
+    s3_client.create_bucket(Bucket="testbucket")
+    s3_client.put_object(Bucket="testbucket", Key="target/tile.copc.laz", Body=b"already processed")
+
+    with patch("geoprocessor_pointcloud.standardise_copc.copy", wraps=copy) as copy_spy:
+        pdal_standardise_copc(
+            TileFiles(output="tile", inputs=[str(tmp_path / "a.laz")]), SETTINGS, target="s3://testbucket/target/"
+        )
+
+    copy_spy.assert_called_once()
+    assert copy_spy.call_args.kwargs["source"] == "s3://testbucket/target/tile.copc.laz"
+    # the stats are read from the downloaded copy, not from S3
+    assert get_pdal_stats.call_args.args[0] == copy_spy.call_args.kwargs["target"]
+    item = json.loads(s3_client.get_object(Bucket="testbucket", Key="target/tile.json")["Body"].read())
     assert item["assets"]["data"]["file:checksum"] == multihash_as_hex(b"already processed")
 
 

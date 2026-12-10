@@ -193,7 +193,11 @@ def pdal_standardise_copc(  # pylint: disable=too-many-locals
             get_log().info("Skipping: Output file already exists.", path=target_file)
             # e.g. the COPC file was written by a run before STAC Items were added
             if not exists(item_file):
-                write_item(target_file, tile.output, item_file, settings)
+                with tempfile.TemporaryDirectory() as tmp_path:
+                    # download it once, for both the stats and the checksum
+                    local_copc_file = os.path.join(tmp_path, copc_file_name)
+                    copy(source=target_file, target=local_copc_file)
+                    write_item(target_file, tile.output, item_file, settings, local_copc_file=local_copc_file)
             return target_file
         get_log().info("Overwriting: Output file already exists.", path=target_file)
 
