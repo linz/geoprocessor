@@ -41,6 +41,9 @@ run() {
     "${image}" "$@"
 }
 
+# The arguments every standardise-copc run needs for its STAC Items
+stac_arguments=(--collection-id 123 --start-datetime 2023-01-01 --end-datetime 2023-01-01)
+
 fixture() {
   echo "${repository_root}/e2e/data/$1"
 }
@@ -78,7 +81,7 @@ standardise_copc() {
   # The day the run starts, as year and day of year (1 for 1 January), to check the COPC file's creation date
   local start_year start_doy
   read -r start_year start_doy < <(date --utc '+%Y %-j')
-  run standardise-copc --from-file ./tests/data/copc.json --target /tmp/
+  run standardise-copc "${stac_arguments[@]}" --from-file ./tests/data/copc.json --target /tmp/
 
   # A COPC file per tile, with every point of the tile's source files
   check '. == ["/tmp/pdal_bad_header_1.copc.laz", "/tmp/pdal_good_header_1.copc.laz", "/tmp/custom_header.copc.laz", "/tmp/merged.copc.laz"]' \
@@ -91,6 +94,18 @@ standardise_copc() {
   check '.metadata | .copc and .count == 10' <<<"${good}"
   check '.metadata | .copc and .count == 367' <<<"${bad}"
   check '.metadata | .copc and .count == 377' <<<"${merged}"
+
+  # A STAC Item next to each COPC file, describing it
+  local item
+  for item in pdal_bad_header_1 pdal_good_header_1 custom_header merged; do
+    check --arg id "${item}" '.type == "Feature" and .id == $id and .collection == "123"
+      and .assets.data.href == "./\($id).copc.laz" and .assets.data.type == "application/vnd.laszip+copc"
+      and (.assets.data."file:checksum" | startswith("1220"))
+      and .properties.start_datetime == "2022-12-31T11:00:00Z" and .properties."pc:type" == "lidar"' \
+      <"${directory}/${item}.json"
+  done
+  check '.properties."pc:count" == 10' <"${directory}/pdal_good_header_1.json"
+  check '.properties."pc:count" == 377' <"${directory}/merged.json"
 
   # The bad header's malformed CRS is replaced, so both get NZTM2000 + NZVD2016. Not compared with the good source's
   # CRS, which PDAL reads as the registered compound EPSG:11460: the same CRS, but its WKT has another top-level code.
@@ -116,21 +131,22 @@ standardise_copc_empty_tile() {
 
   # `writers.copc` writes no file for a tile without points, which must fail the command
   local log status=0
-  log=$(run standardise-copc --from-file ./tests/data/copc_empty.json --target /tmp/ 2>&1) || status=$?
+  log=$(run standardise-copc "${stac_arguments[@]}" --from-file ./tests/data/copc_empty.json --target /tmp/ 2>&1) || status=$?
   echo "${log}"
   ((status != 0))
   grep --quiet --fixed-strings "PDAL wrote no COPC file for empty, its source files may have no points: /tmp/empty.laz" <<<"${log}"
   [[ ! -e "${directory}/empty.copc.laz" ]]
+  [[ ! -e "${directory}/empty.json" ]]
 }
 
 standardise_copc_refuses_to_overwrite_a_source() {
-  run standardise-copc --from-file ./tests/data/copc_good_header.json --target /tmp/
+  run standardise-copc "${stac_arguments[@]}" --from-file ./tests/data/copc_good_header.json --target /tmp/
   local checksum
   checksum=$(sha256sum "${directory}/pdal_good_header_1.copc.laz")
 
   # That COPC file as the source of a tile with the same name, even with --force
   local log status=0
-  log=$(run standardise-copc --force --from-file ./tests/data/copc_overwrite.json --target /tmp/ 2>&1) || status=$?
+  log=$(run standardise-copc "${stac_arguments[@]}" --force --from-file ./tests/data/copc_overwrite.json --target /tmp/ 2>&1) || status=$?
   echo "${log}"
   ((status != 0))
   grep --quiet --fixed-strings "would overwrite a source file" <<<"${log}"
@@ -138,7 +154,7 @@ standardise_copc_refuses_to_overwrite_a_source() {
 }
 
 standardise_copc_source_crs() {
-  run standardise-copc --from-file ./tests/data/copc_good_header.json --source-crs EPSG:2193+4440 --target /tmp/
+  run standardise-copc "${stac_arguments[@]}" --from-file ./tests/data/copc_good_header.json --source-crs EPSG:2193+4440 --target /tmp/
   check '.metadata.srs.compoundwkt | contains("AUTHORITY[\"EPSG\",\"2193\"]") and contains("AUTHORITY[\"EPSG\",\"4440\"]")' \
     <<<"$(metadata /tmp/pdal_good_header_1.copc.laz)"
 }

@@ -475,6 +475,7 @@ source = { editable = "packages/geoprocessor-pointcloud" }
 dependencies = [
     { name = "geoprocessor-common" },
     { name = "geoprocessor-pdal" },
+    { name = "geoprocessor-stac" },
     { name = "linz-logger" },
 ]
 
@@ -491,6 +492,7 @@ dev = [
 requires-dist = [
     { name = "geoprocessor-common", editable = "packages/geoprocessor-common" },
     { name = "geoprocessor-pdal", editable = "packages/geoprocessor-pdal" },
+    { name = "geoprocessor-stac", editable = "packages/geoprocessor-stac" },
     { name = "linz-logger", specifier = ">=0.13.1" },
 ]
 
