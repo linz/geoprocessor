@@ -1,0 +1,121 @@
+import json
+import os
+
+import pytest
+from geoprocessor_common.files.fs import NoSuchFileError
+from geoprocessor_stac.base_collection import STACCollection
+from geoprocessor_stac.base_item import STACItem
+from geoprocessor_stac.provider import ProviderRole
+from geoprocessor_stac.util.stac_extensions import StacExtensions
+
+NOW = "2026-12-10T00:00:00Z"
+
+
+def make_item(id_: str, start: str, end: str, bbox: list[float]) -> dict[str, object]:
+    item = STACItem(id_, NOW)
+    item.update_datetime(start, end)
+    item.stac["bbox"] = bbox
+    return item.stac
+
+
+def test_new_collection_is_blank_with_a_self_link() -> None:
+    collection = STACCollection("01HQ", NOW)
+
+    assert collection.stac == {
+        "type": "Collection",
+        "stac_version": "1.0.0",
+        "stac_extensions": [],
+        "id": "01HQ",
+        "title": "",
+        "description": "",
+        "license": "CC-BY-4.0",
+        "links": [{"href": "./collection.json", "rel": "self", "type": "application/json"}],
+        "providers": [],
+        "created": NOW,
+        "updated": NOW,
+    }
+
+
+def test_add_item_links_it_with_a_checksum_and_adds_the_file_extension_once() -> None:
+    collection = STACCollection("01HQ", NOW)
+
+    collection.add_item(make_item("a", "2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z", [174.0, -41.0, 175.0, -40.0]))
+    collection.add_item(make_item("b", "2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z", [174.0, -41.0, 175.0, -40.0]))
+
+    item_links = [link for link in collection.stac["links"] if link["rel"] == "item"]
+    assert [link["href"] for link in item_links] == ["./a.json", "./b.json"]
+    assert all(link["type"] == "application/geo+json" and link["file:checksum"].startswith("1220") for link in item_links)
+    assert collection.stac["stac_extensions"] == [StacExtensions.file.value]
+
+
+def test_add_item_grows_the_extent_to_cover_every_item() -> None:
+    collection = STACCollection("01HQ", NOW)
+
+    collection.add_item(make_item("a", "2024-01-05T00:00:00Z", "2024-01-06T00:00:00Z", [174.0, -41.0, 175.0, -40.0]))
+    collection.add_item(make_item("b", "2024-01-01T00:00:00Z", "2024-01-03T00:00:00Z", [173.5, -40.5, 174.5, -39.5]))
+
+    assert collection.stac["extent"] == {
+        "spatial": {"bbox": [[173.5, -41.0, 175.0, -39.5]]},
+        "temporal": {"interval": [["2024-01-01T00:00:00Z", "2024-01-06T00:00:00Z"]]},
+    }
+
+
+def test_add_item_without_a_self_link_is_skipped() -> None:
+    collection = STACCollection("01HQ", NOW)
+    item = make_item("a", "2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z", [174.0, -41.0, 175.0, -40.0])
+    item["links"] = []
+
+    collection.add_item(item)
+
+    assert collection.stac["links"] == [{"href": "./collection.json", "rel": "self", "type": "application/json"}]
+    assert "extent" not in collection.stac
+
+
+def test_add_providers_sorts_roles() -> None:
+    collection = STACCollection("01HQ", NOW)
+
+    collection.add_providers([{"name": "LINZ", "roles": [ProviderRole.PROCESSOR, ProviderRole.HOST]}])
+
+    assert collection.stac["providers"] == [{"name": "LINZ", "roles": [ProviderRole.HOST, ProviderRole.PROCESSOR]}]
+
+
+def test_reset_items_and_extent_keep_the_rest() -> None:
+    collection = STACCollection("01HQ", NOW)
+    collection.add_item(make_item("a", "2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z", [174.0, -41.0, 175.0, -40.0]))
+
+    collection.reset_items()
+    collection.reset_extent()
+
+    assert collection.stac["links"] == [{"href": "./collection.json", "rel": "self", "type": "application/json"}]
+    assert collection.stac["extent"] == {"spatial": {"bbox": None}, "temporal": {"interval": None}}
+
+
+def test_write_then_from_file_keeps_id_and_reads_published_items(tmp_path: str) -> None:
+    item = make_item("a", "2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z", [174.0, -41.0, 175.0, -40.0])
+    with open(os.path.join(tmp_path, "a.json"), "w", encoding="utf-8") as file:
+        json.dump(item, file)
+    collection = STACCollection("01HQ", NOW)
+    collection.add_item(item)
+    collection.write_to(os.path.join(tmp_path, "collection.json"))
+
+    loaded = STACCollection.from_file(os.path.join(tmp_path, "collection.json"))
+
+    assert loaded.stac["id"] == "01HQ"
+    assert loaded.stac["created"] == NOW
+    assert loaded.published_location == str(tmp_path)
+    assert loaded.get_items_stac() == [item]
+
+
+def test_get_items_stac_raises_if_an_item_is_missing(tmp_path: str) -> None:
+    collection = STACCollection("01HQ", NOW)
+    collection.add_item(make_item("a", "2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z", [174.0, -41.0, 175.0, -40.0]))
+    collection.write_to(os.path.join(tmp_path, "collection.json"))
+
+    loaded = STACCollection.from_file(os.path.join(tmp_path, "collection.json"))
+
+    with pytest.raises(NoSuchFileError):
+        loaded.get_items_stac()
+
+
+def test_get_items_stac_of_an_unpublished_collection_is_empty() -> None:
+    assert not STACCollection("01HQ", NOW).get_items_stac()
