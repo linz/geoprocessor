@@ -8,7 +8,6 @@ from geoprocessor_gdal.gdal.gdal_commands import (
     get_footprint_command,
     get_gdal_command,
     get_relabel_colorinterp_command,
-    get_relabel_gray_undefined_rgbnir_command,
     get_webp_rescaled,
 )
 from geoprocessor_gdal.gdal.gdal_presets import CompressionPreset, HillshadePreset
@@ -384,17 +383,3 @@ def test_get_build_vrt_command_keeps_input_order(subtests: SubTests) -> None:
 
 def test_get_relabel_colorinterp_command() -> None:
     assert get_relabel_colorinterp_command() == ["gdal_edit", "-colorinterp_4", "NIR"]
-
-
-def test_get_relabel_gray_undefined_rgbnir_command() -> None:
-    assert get_relabel_gray_undefined_rgbnir_command() == [
-        "gdal_edit",
-        "-colorinterp_1",
-        "red",
-        "-colorinterp_2",
-        "green",
-        "-colorinterp_3",
-        "blue",
-        "-colorinterp_4",
-        "NIR",
-    ]

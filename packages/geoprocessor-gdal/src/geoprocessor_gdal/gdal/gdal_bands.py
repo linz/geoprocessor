@@ -132,7 +132,9 @@ def get_gdal_band_offset(file: str, info: GdalInfo | None = None, preset: str | 
     if info is None:
         info = gdal_info(file)
 
-    bands = info["bands"]
+    bands = fix_mislabelled_rgb_bands(info["bands"])
+
+    relabelled = bands is not info["bands"]
 
     band_alpha_arg: list[str] = []
     band_nir_arg: list[str] = []
@@ -156,4 +158,37 @@ def get_gdal_band_offset(file: str, info: GdalInfo | None = None, preset: str | 
                 if color_interp == "Undefined":
                     band_nir_arg.extend([f"-colorinterp_{str(band["band"])}", "nir"])
 
-    return rgb_bands + band_nir_arg + band_alpha_arg
+    colorinterp_args: list[str] = []
+    if relabelled:
+        # Label the output bands too, otherwise gdal_translate copies the mislabelled source labels
+        colorinterp_args = ["-colorinterp_1", "red", "-colorinterp_2", "green", "-colorinterp_3", "blue"]
+        if band_nir_arg:
+            colorinterp_args += ["-colorinterp_4", "nir"]
+
+    return rgb_bands + band_nir_arg + band_alpha_arg + colorinterp_args
+
+
+def fix_mislabelled_rgb_bands(bands: list[GdalInfoBand]) -> list[GdalInfoBand]:
+    """Relabel bands that are known to be mislabelled as Gray/Undefined instead of RGB(NIR).
+
+    Some satellite mosaics arrive labelled Gray/Undefined/Undefined/(Undefined or NIR)
+    instead of Red/Green/Blue/NIR, which would otherwise be treated as greyscale imagery.
+    Building the VRT can add an Alpha band after them, which is kept as Alpha.
+    The bands are not changed on disk, only the returned labels.
+
+    Args:
+        bands: Bands from `gdalinfo`
+
+    Returns:
+        Copies of the bands relabelled as Red/Green/Blue/NIR(/Alpha) if they match the pattern,
+        otherwise the bands unchanged
+    """
+    labels = [band.get("colorInterpretation") for band in bands]
+    has_vrt_alpha = len(labels) == 5 and labels[4] == "Alpha"
+    if (
+        (len(labels) == 4 or has_vrt_alpha)
+        and labels[:3] == ["Gray", "Undefined", "Undefined"]
+        and labels[3] in ["Undefined", "NIR"]
+    ):
+        return [{**band, "colorInterpretation": label} for band, label in zip(bands, ["Red", "Green", "Blue", "NIR", "Alpha"])]
+    return bands
