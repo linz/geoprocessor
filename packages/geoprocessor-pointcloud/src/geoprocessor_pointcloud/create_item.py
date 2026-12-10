@@ -24,7 +24,8 @@ def create_item_from_copc(
 ) -> STACItem:
     """Create the STAC Item for a COPC file, with the file as its `data` asset.
 
-    The Item has the point cloud extension fields (`pc:count`, `pc:type`, `pc:schemas`), and the asset lists the
+    The Item has the point cloud extension fields (`pc:count`, `pc:type`, `pc:schemas`, and `pc:density` and
+    `pc:statistics` when PDAL could work them out), and the asset lists the
     point classes it contains with the classification extension (`classification:classes`). `pc:encoding` was removed
     in the point cloud extension v2.0.0: the asset media type says the file is COPC.
 
@@ -56,6 +57,10 @@ def create_item_from_copc(
         )
     )
     item.update_properties({"pc:count": stats.count, "pc:type": "lidar", "pc:schemas": stats.schema})
+    if stats.density is not None:
+        item.update_properties({"pc:density": stats.density})
+    if stats.statistics:
+        item.update_properties({"pc:statistics": stats.statistics})
     item.add_extension(StacExtensions.pointcloud.value)
     item.update_datetime(start_datetime, end_datetime)
     item.update_spatial(stats.geometry_wgs84, stats.bbox_wgs84)

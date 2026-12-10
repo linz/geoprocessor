@@ -29,6 +29,18 @@ STATS = PointCloudStats(
     },
     schema=[{"name": "X", "size": 8, "type": "floating"}, {"name": "Classification", "size": 1, "type": "unsigned"}],
     classification_counts={2: 263, 6: 237},
+    statistics=[
+        {
+            "name": "X",
+            "position": 0,
+            "average": 1750048.217,
+            "count": 500,
+            "maximum": 1750099.63,
+            "minimum": 1750000,
+            "stddev": 29.2312095,
+            "variance": 854.463609,
+        }
+    ],
 )
 
 
@@ -130,7 +142,18 @@ def test_the_item_has_the_point_cloud_fields(copc_file: str, monkeypatch: pytest
     assert stac["properties"]["pc:count"] == 500
     assert stac["properties"]["pc:type"] == "lidar"
     assert stac["properties"]["pc:schemas"] == STATS.schema
+    assert stac["properties"]["pc:density"] == pytest.approx(500 / (99.63 * 99.9))
+    assert stac["properties"]["pc:statistics"] == STATS.statistics
     assert "pc:encoding" not in stac["properties"], "removed in the point cloud extension v2.0.0"
+
+
+def test_no_density_or_statistics_when_pdal_has_none(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stats = replace(STATS, bbox=(1750000, 5900000, 1750000, 5900000), statistics=[])
+
+    stac = create_item(copc_file, monkeypatch, stats=stats)
+
+    assert "pc:density" not in stac["properties"]
+    assert "pc:statistics" not in stac["properties"]
 
 
 def test_the_item_lists_every_extension_it_uses_once(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:

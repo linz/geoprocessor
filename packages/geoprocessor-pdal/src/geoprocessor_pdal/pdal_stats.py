@@ -1,5 +1,5 @@
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, TypedDict
 
 from geoprocessor_common.geometry import BoundingBox, GeojsonPolygon
@@ -12,6 +12,19 @@ class SchemaDimension(TypedDict):
     name: str
     size: int
     type: str
+
+
+class DimensionStatistics(TypedDict):
+    """The statistics of one point dimension, as the point cloud extension `pc:statistics` lists them."""
+
+    name: str
+    position: int
+    average: float
+    count: int
+    maximum: float
+    minimum: float
+    stddev: float
+    variance: float
 
 
 @dataclass(frozen=True)
@@ -30,6 +43,23 @@ class PointCloudStats:
     """the point dimensions (X, Y, Z, Intensity, Classification, ...)"""
     classification_counts: dict[int, int]
     """number of points for each classification code, e.g. `{2: 263, 6: 237}` for ground and building"""
+    statistics: list[DimensionStatistics] = field(default_factory=list)
+    """minimum, maximum, average... of each point dimension"""
+
+    @property
+    def density(self) -> float | None:
+        """Number of points per square unit of the file's CRS (e.g. per m² in NZTM2000), over the 2D bounds.
+
+        The bounds include any empty parts of the tile (e.g. sea), so this is the lowest the density can be.
+
+        Returns:
+            the density, or None if the bounds have no area (e.g. a single point)
+        """
+        min_x, min_y, max_x, max_y = self.bbox
+        area = (max_x - min_x) * (max_y - min_y)
+        if area <= 0:
+            return None
+        return self.count / area
 
 
 # `--stats` reads every point. `filters.stats.count` adds the number of points for each Classification value (`bins`).
@@ -43,6 +73,20 @@ def _to_bbox(bounds: dict[str, float]) -> BoundingBox:
 def _to_2d_polygon(boundary: dict[str, Any]) -> GeojsonPolygon:
     """PDAL gives the boundary corners with heights (x, y, z); STAC geometry is 2D."""
     return {"type": "Polygon", "coordinates": [[[x, y] for x, y, *_ in ring] for ring in boundary["coordinates"]]}
+
+
+def _to_dimension_statistics(statistic: dict[str, Any]) -> DimensionStatistics:
+    """Keep the fields `pc:statistics` defines, e.g. drop the Classification `bins`."""
+    return {
+        "name": statistic["name"],
+        "position": statistic["position"],
+        "average": statistic["average"],
+        "count": statistic["count"],
+        "maximum": statistic["maximum"],
+        "minimum": statistic["minimum"],
+        "stddev": statistic["stddev"],
+        "variance": statistic["variance"],
+    }
 
 
 def parse_pdal_stats(pdal_info: dict[str, Any]) -> PointCloudStats:
@@ -72,12 +116,13 @@ def parse_pdal_stats(pdal_info: dict[str, Any]) -> PointCloudStats:
         classification_counts={
             int(float(value)): count for value, count in statistics.get("Classification", {}).get("bins", {}).items()
         },
+        statistics=[_to_dimension_statistics(statistic) for statistic in stats["statistic"]],
     )
 
 
 def get_pdal_stats(path: str) -> PointCloudStats:
-    """Run `pdal info` on a point cloud file (S3 or local) to read its point count, bounds, schema and
-    classification counts.
+    """Run `pdal info` on a point cloud file (S3 or local) to read its point count, bounds, schema,
+    classification counts and dimension statistics.
 
     Args:
         path: path of the point cloud file

@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 from subprocess import CompletedProcess
 from typing import Any
@@ -49,6 +50,41 @@ def test_parse_pdal_stats_reads_the_schema(pdal_info: dict[str, Any]) -> None:
 
     assert schema[0] == {"name": "X", "size": 8, "type": "floating"}
     assert "Classification" in [dimension["name"] for dimension in schema]
+
+
+def test_parse_pdal_stats_reads_the_statistics_of_each_dimension(pdal_info: dict[str, Any]) -> None:
+    statistics = parse_pdal_stats(pdal_info).statistics
+
+    assert len(statistics) == 18
+    assert statistics[0] == {
+        "name": "X",
+        "position": 0,
+        "average": 1750048.217,
+        "count": 500,
+        "maximum": 1750099.63,
+        "minimum": 1750000,
+        "stddev": 29.2312095,
+        "variance": 854.463609,
+    }
+
+
+def test_parse_pdal_stats_statistics_drop_the_classification_bins(pdal_info: dict[str, Any]) -> None:
+    classification = next(s for s in parse_pdal_stats(pdal_info).statistics if s["name"] == "Classification")
+
+    assert "bins" not in classification
+    assert "counts" not in classification
+
+
+def test_density_is_the_points_per_square_unit_of_the_bounds(pdal_info: dict[str, Any]) -> None:
+    density = parse_pdal_stats(pdal_info).density
+
+    assert density == pytest.approx(500 / (99.63 * 99.9))
+
+
+def test_density_is_none_without_an_area(pdal_info: dict[str, Any]) -> None:
+    stats = replace(parse_pdal_stats(pdal_info), bbox=(1750000, 5900000, 1750000, 5900000))
+
+    assert stats.density is None
 
 
 def test_parse_pdal_stats_without_classification_counts(pdal_info: dict[str, Any]) -> None:
