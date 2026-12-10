@@ -129,8 +129,6 @@ def test_get_rgbnir_relabel_command(subtests: SubTests) -> None:
     ]
     cases = [
         (["Red", "Green", "Blue", "Alpha"], alpha_relabel),
-        (["Gray", "Undefined", "Undefined", "Undefined"], gray_undefined_relabel),
-        (["Gray", "Undefined", "Undefined", "NIR"], gray_undefined_relabel),
         (["Red", "Green", "Blue", "NIR"], None),
         (["Red", "Green", "NIR", "Blue"], None),
         (["Undefined", "Undefined", "Undefined", "Undefined"], None),

@@ -162,7 +162,7 @@ def test_gdal_satellite_mosaic_bands_detection() -> None:
 
     bands = get_gdal_band_offset("some_file.tiff", gdalinfo)
 
-    assert " ".join(bands) == "-b 1 -b 2 -b 3"
+    assert " ".join(bands) == "-b 1 -b 2 -b 3 -colorinterp_1 red -colorinterp_2 green -colorinterp_3 blue"
 
 
 def test_gdal_satellite_mosaic_rgbnir_bands_detection() -> None:
@@ -172,7 +172,9 @@ def test_gdal_satellite_mosaic_rgbnir_bands_detection() -> None:
 
     bands = get_gdal_band_offset("some_file.tiff", gdalinfo, CompressionPreset.RGBNIR_ZSTD.value)
 
-    assert " ".join(bands) == "-b 1 -b 2 -b 3 -b 4"
+    assert (
+        " ".join(bands) == "-b 1 -b 2 -b 3 -b 4 -colorinterp_1 red -colorinterp_2 green -colorinterp_3 blue -colorinterp_4 nir"
+    )
 
 
 def test_fix_mislabelled_rgb_bands(subtests: SubTests) -> None:
@@ -184,6 +186,10 @@ def test_fix_mislabelled_rgb_bands(subtests: SubTests) -> None:
         (["Red", "Green", "Blue", "Alpha"], ["Red", "Green", "Blue", "Alpha"]),
         (["Gray", "Undefined", "Undefined"], ["Gray", "Undefined", "Undefined"]),
         (["Gray", "Undefined", "Undefined", "Undefined", "Alpha"], ["Red", "Green", "Blue", "NIR", "Alpha"]),
+        (
+            ["Gray", "Undefined", "Undefined", "Undefined", "Undefined"],
+            ["Gray", "Undefined", "Undefined", "Undefined", "Undefined"],
+        ),
     ]
     for labels, expected in cases:
         with subtests.test(msg=", ".join(labels)):
@@ -205,4 +211,4 @@ def test_gdal_satellite_mosaic_vrt_alpha_bands_detection() -> None:
 
     bands = get_gdal_band_offset("some_file.tiff", gdalinfo)
 
-    assert " ".join(bands) == "-b 1 -b 2 -b 3 -b 5"
+    assert " ".join(bands) == "-b 1 -b 2 -b 3 -b 5 -colorinterp_1 red -colorinterp_2 green -colorinterp_3 blue"

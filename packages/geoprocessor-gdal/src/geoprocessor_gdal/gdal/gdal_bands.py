@@ -134,6 +134,8 @@ def get_gdal_band_offset(file: str, info: GdalInfo | None = None, preset: str | 
 
     bands = fix_mislabelled_rgb_bands(info["bands"])
 
+    relabelled = bands is not info["bands"]
+
     band_alpha_arg: list[str] = []
     band_nir_arg: list[str] = []
 
@@ -156,7 +158,14 @@ def get_gdal_band_offset(file: str, info: GdalInfo | None = None, preset: str | 
                 if color_interp == "Undefined":
                     band_nir_arg.extend([f"-colorinterp_{str(band["band"])}", "nir"])
 
-    return rgb_bands + band_nir_arg + band_alpha_arg
+    colorinterp_args: list[str] = []
+    if relabelled:
+        # Label the output bands too, otherwise gdal_translate copies the mislabelled source labels
+        colorinterp_args = ["-colorinterp_1", "red", "-colorinterp_2", "green", "-colorinterp_3", "blue"]
+        if band_nir_arg:
+            colorinterp_args += ["-colorinterp_4", "nir"]
+
+    return rgb_bands + band_nir_arg + band_alpha_arg + colorinterp_args
 
 
 def fix_mislabelled_rgb_bands(bands: list[GdalInfoBand]) -> list[GdalInfoBand]:
