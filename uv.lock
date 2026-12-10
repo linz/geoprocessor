@@ -315,7 +315,7 @@ wheels = [
 
 [[package]]
 name = "geoprocessor"
-version = "11.3.1"
+version = "11.4.0"
 source = { virtual = "." }
 default-groups = "all"
 dependencies = [
@@ -544,7 +544,7 @@ dev = [
 
 [[package]]
 name = "geoprocessor-stac"
-version = "2.2.0"
+version = "2.3.0"
 source = { editable = "packages/geoprocessor-stac" }
 dependencies = [
     { name = "boto3" },
