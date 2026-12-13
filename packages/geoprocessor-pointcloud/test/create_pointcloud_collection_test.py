@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -192,3 +193,99 @@ def test_command_writes_the_collection_next_to_the_items(tmp_path: Path) -> None
         "Wellington City Council",
         "Hutt City Council",
     ]
+
+
+def publish(folder: Path, items: list[dict[str, Any]], settings: CollectionSettings = SETTINGS) -> None:
+    """A published dataset: its Items and their Collection, created on 2025-01-01."""
+    folder.mkdir()
+    for item in items:
+        write_json(folder / f"{item['id']}.json", item)
+    create_pointcloud_collection(items, settings, "2025-01-01T00:00:00Z").write_to(str(folder / "collection.json"))
+
+
+def test_resupply_keeps_the_collection_id_and_created_date(tmp_path: Path) -> None:
+    publish(tmp_path / "published", ITEMS)
+    new_item = make_item("BQ31_1000_0103", 50, {2: 50})
+
+    stac = create_pointcloud_collection([new_item], SETTINGS, NOW, odr_url=str(tmp_path / "published")).stac
+
+    assert stac["id"] == "01HQRJ"
+    assert stac["created"] == "2025-01-01T00:00:00Z"
+    assert stac["updated"] == NOW
+    assert [link["href"] for link in stac["links"] if link["rel"] == "item"] == [
+        "./BQ31_1000_0101.json",
+        "./BQ31_1000_0102.json",
+        "./BQ31_1000_0103.json",
+    ]
+    assert stac["summaries"]["pc:count"] == {"minimum": 50, "maximum": 300}
+
+
+def test_resupply_replaces_a_published_item_with_the_same_id(tmp_path: Path) -> None:
+    publish(tmp_path / "published", ITEMS)
+    changed = make_item("BQ31_1000_0101", 999, {2: 999})
+
+    stac = create_pointcloud_collection([changed], SETTINGS, NOW, odr_url=str(tmp_path / "published")).stac
+
+    assert len([link for link in stac["links"] if link["rel"] == "item"]) == 2
+    assert stac["summaries"]["pc:count"] == {"minimum": 100, "maximum": 999}
+
+
+def test_resupply_recomputes_the_extent_and_updates_the_metadata(tmp_path: Path) -> None:
+    publish(tmp_path / "published", ITEMS)
+    later = make_item("BQ31_1000_0103", 50, {2: 50})
+    later["properties"]["end_datetime"] = "2025-03-01T11:00:00Z"
+    settings = replace(SETTINGS, lifecycle="ongoing", producers=["New Producer"], licensors=[])
+
+    stac = create_pointcloud_collection([later], settings, NOW, odr_url=str(tmp_path / "published")).stac
+
+    assert stac["extent"]["temporal"]["interval"] == [["2023-12-31T11:00:00Z", "2025-03-01T11:00:00Z"]]
+    assert stac["title"] == "Wellington LiDAR Point Cloud (2024-2025) - Draft"
+    assert [p["name"] for p in stac["providers"]] == ["Toitū Te Whenua Land Information New Zealand", "New Producer"]
+
+
+def test_resupply_keeps_the_published_slug(tmp_path: Path) -> None:
+    publish(tmp_path / "published", ITEMS)
+
+    stac = create_pointcloud_collection(
+        ITEMS, replace(SETTINGS, linz_slug="renamed"), NOW, odr_url=str(tmp_path / "published")
+    ).stac
+
+    assert stac["linz:slug"] == "wellington_2024"
+
+
+def test_resupply_rejects_another_collection_id(tmp_path: Path) -> None:
+    publish(tmp_path / "published", ITEMS)
+
+    with pytest.raises(ValueError, match="Collection ID mismatch"):
+        create_pointcloud_collection(ITEMS, replace(SETTINGS, collection_id="OTHER"), NOW, odr_url=str(tmp_path / "published"))
+
+
+def test_command_resupplies_with_odr_url(tmp_path: Path) -> None:
+    publish(tmp_path / "published", ITEMS)
+    staging = tmp_path / "staging"
+    staging.mkdir()
+    new_item = make_item("BQ31_1000_0103", 50, {2: 50})
+    write_json(staging / "BQ31_1000_0103.json", new_item)
+
+    main(
+        [
+            "--uri",
+            str(staging),
+            "--collection-id",
+            "01HQRJ",
+            "--odr-url",
+            str(tmp_path / "published"),
+            "--region",
+            "wellington",
+            "--lifecycle",
+            "completed",
+            "--linz-slug",
+            "wellington_2024",
+            "--current-datetime",
+            NOW,
+        ]
+    )
+
+    stac = json.loads((staging / "collection.json").read_text(encoding="utf-8"))
+    assert stac["created"] == "2025-01-01T00:00:00Z"
+    assert len([link for link in stac["links"] if link["rel"] == "item"]) == 3

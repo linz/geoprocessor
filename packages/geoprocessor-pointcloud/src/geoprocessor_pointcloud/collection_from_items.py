@@ -16,6 +16,12 @@ def get_args_parser() -> CommonArgumentParser:
     )
     parser.add_argument("--collection-id", dest="collection_id", required=True, help="ID of the STAC Collection.")
     parser.add_argument(
+        "--odr-url",
+        dest="odr_url",
+        required=False,
+        help="Folder (S3 or local) of the published dataset, to re-supply it. Its Collection keeps its ID.",
+    )
+    parser.add_argument(
         "--region", dest="region", required=True, choices=HUMAN_READABLE_REGIONS.keys(), help="Region of the dataset."
     )
     parser.add_argument("--lifecycle", dest="lifecycle", required=True, choices=LIFECYCLES, help="Status of the dataset.")
@@ -67,7 +73,9 @@ def main(args: list[str] | None = None) -> None:
         geographic_description=arguments.geographic_description,
         add_title_suffix=arguments.add_title_suffix,
     )
-    create_collection_from_items(arguments.uri, settings, arguments.concurrency, arguments.current_datetime)
+    create_collection_from_items(
+        arguments.uri, settings, arguments.concurrency, arguments.current_datetime, odr_url=arguments.odr_url
+    )
 
 
 if __name__ == "__main__":

@@ -8,7 +8,12 @@ from typing import Any
 from geoprocessor_common.datetimes import convert_utc_to_nz_datetime, parse_rfc_3339_datetime
 from geoprocessor_common.files.fs import list_file_names, read
 from geoprocessor_pointcloud.classification import get_classification_classes
-from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, STACCollection
+from geoprocessor_stac.base_collection import (
+    COLLECTION_FILE_NAME,
+    STACCollection,
+    load_collection_for_resupply,
+    merge_items_for_resupply,
+)
 from geoprocessor_stac.linz_wording import HUMAN_READABLE_REGIONS, LIFECYCLE_SUFFIXES
 from geoprocessor_stac.provider import Provider, ProviderRole, merge_provider_roles
 from geoprocessor_stac.util.stac_extensions import StacExtensions
@@ -131,31 +136,52 @@ def make_summaries(items: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def create_pointcloud_collection(
-    items: list[dict[str, Any]], settings: CollectionSettings, current_datetime: str
+    items: list[dict[str, Any]], settings: CollectionSettings, current_datetime: str, odr_url: str | None = None
 ) -> STACCollection:
     """Create the STAC Collection of a point cloud dataset from its Items.
 
+    To re-supply a published dataset, give its `odr_url`: the published Collection keeps its `id`, `created` and
+    `linz:slug`, and a supplied Item replaces the published Item with the same `id`.
+
     Args:
-        items: the STAC Items of the dataset
+        items: the STAC Items of the dataset, or the new and changed Items of a re-supply
         settings: what the user told us about the dataset
-        current_datetime: when the Collection is created, its `created` and `updated`
+        current_datetime: when the Collection is created or re-supplied
+        odr_url: the folder of the published dataset, if this is a re-supply. Defaults to None.
 
     Returns:
         the Collection
     """
-    collection = STACCollection(settings.collection_id, current_datetime)
+    if odr_url:
+        collection = load_collection_for_resupply(odr_url, settings.collection_id, current_datetime)
+        items = merge_items_for_resupply(collection.get_items_stac(), items)
+        collection.reset_items()
+        collection.reset_extent()
+        collection.stac["providers"] = []
+        if collection.stac.get("linz:slug") != settings.linz_slug:
+            get_log().warn(
+                f"Collection LINZ slug mismatch: input={settings.linz_slug} != existing={collection.stac.get('linz:slug')}. "
+                "Keeping existing Collection linz_slug."
+            )
+    else:
+        collection = STACCollection(settings.collection_id, current_datetime)
+        collection.stac["linz:slug"] = settings.linz_slug
+
     collection.stac.update(
         {
             "linz:lifecycle": settings.lifecycle,
             "linz:geospatial_category": POINT_CLOUD,
             "linz:region": settings.region,
             "linz:security_classification": "unclassified",
-            "linz:slug": settings.linz_slug,
         }
     )
     if settings.geographic_description:
         collection.stac["linz:geographic_description"] = settings.geographic_description
+    else:
+        collection.stac.pop("linz:geographic_description", None)
     collection.add_providers(settings.providers)
+
+    items = sorted(items, key=lambda item: str(item["id"]))
 
     for item in items:
         collection.add_item(item)
@@ -198,7 +224,7 @@ def read_items(uri: str, collection_id: str, concurrency: int) -> list[dict[str,
 
 
 def create_collection_from_items(
-    uri: str, settings: CollectionSettings, concurrency: int, current_datetime: str
+    uri: str, settings: CollectionSettings, concurrency: int, current_datetime: str, odr_url: str | None = None
 ) -> STACCollection:
     """Create the point cloud Collection from the Items in `uri`, and write it next to them as `collection.json`.
 
@@ -206,7 +232,8 @@ def create_collection_from_items(
         uri: the folder (S3 or local) that has the Items, where the Collection is written
         settings: what the user told us about the dataset
         concurrency: number of Item files to read at the same time
-        current_datetime: when the Collection is created
+        current_datetime: when the Collection is created or re-supplied
+        odr_url: the folder of the published dataset, if this is a re-supply. Defaults to None.
 
     Raises:
         NoItemsError: if no Item in `uri` belongs to the Collection
@@ -219,8 +246,8 @@ def create_collection_from_items(
         get_log().error(f"Collection {settings.collection_id} has no items. Collection will not be created.")
         raise NoItemsError(f"Collection {settings.collection_id} has no items")
 
-    collection = create_pointcloud_collection(items, settings, current_datetime)
+    collection = create_pointcloud_collection(items, settings, current_datetime, odr_url)
     destination = os.path.join(uri, COLLECTION_FILE_NAME)
     collection.write_to(destination)
-    get_log().info("Collection created", item_count=len(items), destination=destination)
+    get_log().info("Collection created", item_count=len(items), resupply=bool(odr_url), destination=destination)
     return collection
