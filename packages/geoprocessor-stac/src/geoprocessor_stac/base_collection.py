@@ -169,3 +169,50 @@ class STACCollection:
     def write_to(self, destination: str) -> None:
         """Write the Collection as JSON to `destination`."""
         write(destination, dict_to_json_bytes(self.stac), content_type=ContentType.JSON.value)
+
+
+def load_collection_for_resupply(odr_url: str, collection_id: str, current_datetime: str) -> STACCollection:
+    """Load a published Collection to re-supply it: it keeps its `id` and `created`, and gets a new `updated`.
+
+    Read its Items with `get_items_stac()` before `reset_items()` and `reset_extent()`, then add the
+    `merge_items_for_resupply()` Items again.
+
+    Args:
+        odr_url: the folder of the published dataset, which has its `collection.json`
+        collection_id: the Collection ID given for the re-supply, which must be the published one
+        current_datetime: the new `updated` date
+
+    Raises:
+        ValueError: if `collection_id` is not the ID of the published Collection
+
+    Returns:
+        the published Collection, ready to have the Items added
+    """
+    path = os.path.join(odr_url, COLLECTION_FILE_NAME)
+    get_log().info("Retrieving existing Collection", path=path)
+    collection = STACCollection.from_file(path)
+    if collection.stac["id"] != collection_id:
+        raise ValueError(f"Collection ID mismatch: input={collection_id} != existing={collection.stac['id']}")
+    collection.stac["updated"] = current_datetime
+    return collection
+
+
+def merge_items_for_resupply(
+    published_items: list[dict[str, Any]], supplied_items: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Merge the Items of a re-supply with the published ones: a supplied Item replaces the published Item with the
+    same `id`, and the other published Items are kept.
+
+    Args:
+        published_items: the Items already published
+        supplied_items: the Items of the re-supply
+
+    Returns:
+        every Item the re-supplied Collection has
+
+    Example:
+        >>> [item["id"] for item in merge_items_for_resupply([{"id": "a"}, {"id": "b"}], [{"id": "b"}, {"id": "c"}])]
+        ['b', 'c', 'a']
+    """
+    supplied_ids = {item["id"] for item in supplied_items}
+    return supplied_items + [item for item in published_items if item["id"] not in supplied_ids]

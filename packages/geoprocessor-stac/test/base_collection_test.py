@@ -3,7 +3,7 @@ import os
 
 import pytest
 from geoprocessor_common.files.fs import NoSuchFileError
-from geoprocessor_stac.base_collection import STACCollection
+from geoprocessor_stac.base_collection import STACCollection, load_collection_for_resupply, merge_items_for_resupply
 from geoprocessor_stac.base_item import STACItem
 from geoprocessor_stac.provider import ProviderRole
 from geoprocessor_stac.util.stac_extensions import StacExtensions
@@ -119,3 +119,27 @@ def test_get_items_stac_raises_if_an_item_is_missing(tmp_path: str) -> None:
 
 def test_get_items_stac_of_an_unpublished_collection_is_empty() -> None:
     assert not STACCollection("01HQ", NOW).get_items_stac()
+
+
+def test_load_collection_for_resupply_keeps_id_and_created(tmp_path: str) -> None:
+    STACCollection("01HQ", NOW).write_to(os.path.join(tmp_path, "collection.json"))
+
+    loaded = load_collection_for_resupply(str(tmp_path), "01HQ", "2027-01-01T00:00:00Z")
+
+    assert loaded.stac["id"] == "01HQ"
+    assert loaded.stac["created"] == NOW
+    assert loaded.stac["updated"] == "2027-01-01T00:00:00Z"
+
+
+def test_load_collection_for_resupply_rejects_another_id(tmp_path: str) -> None:
+    STACCollection("01HQ", NOW).write_to(os.path.join(tmp_path, "collection.json"))
+
+    with pytest.raises(ValueError, match="input=OTHER != existing=01HQ"):
+        load_collection_for_resupply(str(tmp_path), "OTHER", NOW)
+
+
+def test_merge_items_for_resupply_replaces_items_with_the_same_id() -> None:
+    published = [{"id": "a", "v": 1}, {"id": "b", "v": 1}]
+    supplied = [{"id": "b", "v": 2}, {"id": "c", "v": 2}]
+
+    assert merge_items_for_resupply(published, supplied) == [{"id": "b", "v": 2}, {"id": "c", "v": 2}, {"id": "a", "v": 1}]
