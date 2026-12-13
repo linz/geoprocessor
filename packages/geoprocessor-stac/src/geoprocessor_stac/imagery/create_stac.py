@@ -15,6 +15,7 @@ from geoprocessor_stac.imagery.item import (
     STACProcessing,
     STACProcessingPackage,
 )
+from geoprocessor_stac.imagery.title_description import make_description, make_title
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.util.media_type import StacMediaType
 from linz_logger import get_log
@@ -84,9 +85,9 @@ def create_collection(
 
     # At this stage the title and description can be set using the temporal extent for the dates
     if not collection_context.keep_title or not odr_url:
-        collection.set_title()
+        collection.stac["title"] = make_title(collection.stac, collection_context)
     if not collection_context.keep_description or not odr_url:
-        collection.set_description()
+        collection.stac["description"] = make_description(collection.stac, collection_context)
 
     if collection_context.add_capture_dates:
         collection.add_capture_dates(uri)
