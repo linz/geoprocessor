@@ -243,6 +243,19 @@ def test_resupply_recomputes_the_extent_and_updates_the_metadata(tmp_path: Path)
     assert [p["name"] for p in stac["providers"]] == ["Toitū Te Whenua Land Information New Zealand", "New Producer"]
 
 
+def test_resupply_can_delete_the_published_items(tmp_path: Path) -> None:
+    publish(tmp_path / "published", ITEMS)
+    new_item = make_item("BQ31_1000_0103", 50, {2: 50})
+
+    stac = create_pointcloud_collection(
+        [new_item], replace(SETTINGS, delete_existing_items=True), NOW, odr_url=str(tmp_path / "published")
+    ).stac
+
+    assert stac["created"] == "2025-01-01T00:00:00Z"
+    assert [link["href"] for link in stac["links"] if link["rel"] == "item"] == ["./BQ31_1000_0103.json"]
+    assert stac["summaries"]["pc:count"] == {"minimum": 50, "maximum": 50}
+
+
 def test_resupply_keeps_the_published_slug(tmp_path: Path) -> None:
     publish(tmp_path / "published", ITEMS)
 
@@ -275,6 +288,8 @@ def test_command_resupplies_with_odr_url(tmp_path: Path) -> None:
             "01HQRJ",
             "--odr-url",
             str(tmp_path / "published"),
+            "--delete-all-existing-items",
+            "false",
             "--region",
             "wellington",
             "--lifecycle",

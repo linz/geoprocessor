@@ -43,6 +43,8 @@ class CollectionSettings:  # pylint: disable=too-many-instance-attributes
     """e.g. "Hutt City", added to the title after the region"""
     add_title_suffix: bool = True
     """add the lifecycle to the title, e.g. "- Draft" for an ongoing dataset"""
+    delete_existing_items: bool = False
+    """on a re-supply, drop every published Item and keep only the supplied ones, e.g. to re-create a dataset"""
 
     @property
     def providers(self) -> list[Provider]:
@@ -141,7 +143,8 @@ def create_pointcloud_collection(
     """Create the STAC Collection of a point cloud dataset from its Items.
 
     To re-supply a published dataset, give its `odr_url`: the published Collection keeps its `id`, `created` and
-    `linz:slug`, and a supplied Item replaces the published Item with the same `id`.
+    `linz:slug`, and a supplied Item replaces the published Item with the same `id`. With
+    `settings.delete_existing_items`, only the supplied Items are kept.
 
     Args:
         items: the STAC Items of the dataset, or the new and changed Items of a re-supply
@@ -154,7 +157,8 @@ def create_pointcloud_collection(
     """
     if odr_url:
         collection = load_collection_for_resupply(odr_url, settings.collection_id, current_datetime)
-        items = merge_items_for_resupply(collection.get_items_stac(), items)
+        if not settings.delete_existing_items:
+            items = merge_items_for_resupply(collection.get_items_stac(), items)
         collection.reset_items()
         collection.reset_extent()
         collection.stac["providers"] = []
