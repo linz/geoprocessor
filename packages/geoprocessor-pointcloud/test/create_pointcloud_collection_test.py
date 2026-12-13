@@ -1,0 +1,194 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from geoprocessor_pointcloud.collection_from_items import main
+from geoprocessor_pointcloud.create_collection import (
+    CollectionSettings,
+    NoItemsError,
+    create_collection_from_items,
+    create_pointcloud_collection,
+    make_summaries,
+    make_title,
+    read_items,
+)
+from geoprocessor_stac.base_item import STACItem
+from geoprocessor_stac.util.stac_extensions import StacExtensions
+
+NOW = "2026-12-14T00:00:00Z"
+SETTINGS = CollectionSettings(
+    collection_id="01HQRJ",
+    region="wellington",
+    lifecycle="completed",
+    linz_slug="wellington_2024",
+    producers=["Aerial Surveys"],
+    licensors=["Wellington City Council"],
+)
+
+
+def make_item(id_: str, count: int, classes: dict[int, int], collection_id: str = "01HQRJ") -> dict[str, Any]:
+    item = STACItem(id_, NOW)
+    item.add_asset(
+        "data",
+        {
+            "href": f"./{id_}.copc.laz",
+            "classification:classes": [{"value": value, "name": f"class-{value}", "count": n} for value, n in classes.items()],
+        },
+    )
+    item.update_properties({"pc:count": count, "pc:type": "lidar"})
+    item.update_datetime("2023-12-31T11:00:00Z", "2024-01-31T11:00:00Z")
+    item.update_spatial({"type": "Polygon", "coordinates": []}, (174.7, -41.3, 174.8, -41.2))
+    item.add_collection(collection_id)
+    return item.stac
+
+
+ITEMS = [make_item("BQ31_1000_0101", 300, {2: 200, 6: 100}), make_item("BQ31_1000_0102", 100, {2: 50, 9: 50})]
+
+
+def test_collection_is_a_point_cloud_without_gsd() -> None:
+    stac = create_pointcloud_collection(ITEMS, SETTINGS, NOW).stac
+
+    assert stac["id"] == "01HQRJ"
+    assert stac["linz:geospatial_category"] == "point-cloud"
+    assert stac["linz:region"] == "wellington"
+    assert stac["linz:lifecycle"] == "completed"
+    assert stac["linz:slug"] == "wellington_2024"
+    assert stac["linz:security_classification"] == "unclassified"
+    assert "gsd" not in stac
+    assert stac["title"] == "Wellington LiDAR Point Cloud (2024)"
+    assert stac["description"] == "LiDAR point cloud within the Wellington region captured in 2024."
+
+
+def test_collection_lists_the_providers() -> None:
+    stac = create_pointcloud_collection(ITEMS, SETTINGS, NOW).stac
+
+    assert [(p["name"], p["roles"]) for p in stac["providers"]] == [
+        ("Toitū Te Whenua Land Information New Zealand", ["host", "processor"]),
+        ("Aerial Surveys", ["producer"]),
+        ("Wellington City Council", ["licensor"]),
+    ]
+
+
+def test_collection_links_every_item_and_covers_their_extent() -> None:
+    stac = create_pointcloud_collection(ITEMS, SETTINGS, NOW).stac
+
+    assert [link["href"] for link in stac["links"] if link["rel"] == "item"] == [
+        "./BQ31_1000_0101.json",
+        "./BQ31_1000_0102.json",
+    ]
+    assert stac["extent"]["temporal"]["interval"] == [["2023-12-31T11:00:00Z", "2024-01-31T11:00:00Z"]]
+
+
+def test_collection_lists_its_extensions_without_a_capture_area() -> None:
+    stac = create_pointcloud_collection(ITEMS, SETTINGS, NOW).stac
+
+    assert "assets" not in stac
+    assert stac["stac_extensions"] == [
+        StacExtensions.file.value,
+        StacExtensions.pointcloud.value,
+        StacExtensions.classification.value,
+    ]
+
+
+def test_summaries_add_up_the_classes_of_every_item() -> None:
+    assert make_summaries(ITEMS) == {
+        "pc:type": ["lidar"],
+        "pc:count": {"minimum": 100, "maximum": 300},
+        "classification:classes": [
+            {"value": 2, "name": "ground", "title": "Ground", "count": 250, "percentage": 62.5},
+            {"value": 6, "name": "building", "title": "Building", "count": 100, "percentage": 25.0},
+            {"value": 9, "name": "water", "title": "Water", "count": 50, "percentage": 12.5},
+        ],
+    }
+
+
+def test_no_classification_without_classes() -> None:
+    items = [make_item("BQ31_1000_0101", 300, {})]
+
+    stac = create_pointcloud_collection(items, SETTINGS, NOW).stac
+
+    assert "classification:classes" not in stac["summaries"]
+    assert StacExtensions.classification.value not in stac["stac_extensions"]
+
+
+@pytest.mark.parametrize(
+    "geographic_description,lifecycle,add_title_suffix,end,title",
+    [
+        ("Hutt City", "completed", True, "2024-01-31T11:00:00Z", "Wellington - Hutt City LiDAR Point Cloud (2024)"),
+        ("Wellington City", "completed", True, "2024-01-31T11:00:00Z", "Wellington City LiDAR Point Cloud (2024)"),
+        (None, "ongoing", True, "2024-01-31T11:00:00Z", "Wellington LiDAR Point Cloud (2024) - Draft"),
+        (None, "ongoing", False, "2024-01-31T11:00:00Z", "Wellington LiDAR Point Cloud (2024)"),
+        (None, "completed", True, "2025-01-31T11:00:00Z", "Wellington LiDAR Point Cloud (2024-2025)"),
+    ],
+)
+def test_title(geographic_description: str | None, lifecycle: str, add_title_suffix: bool, end: str, title: str) -> None:
+    stac = {
+        "linz:region": "wellington",
+        "linz:lifecycle": lifecycle,
+        "extent": {"temporal": {"interval": [["2023-12-31T11:00:00Z", end]]}},
+    }
+    if geographic_description:
+        stac["linz:geographic_description"] = geographic_description
+
+    assert make_title(stac, add_title_suffix) == title
+
+
+def write_json(path: Path, content: dict[str, Any]) -> None:
+    path.write_text(json.dumps(content), encoding="utf-8")
+
+
+def test_read_items_keeps_only_the_items_of_the_collection(tmp_path: Path) -> None:
+    write_json(tmp_path / "b.json", ITEMS[1])
+    write_json(tmp_path / "a.json", ITEMS[0])
+    write_json(tmp_path / "other.json", make_item("other", 1, {}, collection_id="OTHER"))
+    write_json(tmp_path / "collection.json", {"type": "Collection", "id": "01HQRJ"})
+    write_json(tmp_path / "not-stac.json", {"type": "FeatureCollection"})
+
+    items = read_items(str(tmp_path), "01HQRJ", concurrency=2)
+
+    assert [item["id"] for item in items] == ["BQ31_1000_0101", "BQ31_1000_0102"]
+
+
+def test_no_items_no_collection(tmp_path: Path) -> None:
+    write_json(tmp_path / "other.json", make_item("other", 1, {}, collection_id="OTHER"))
+
+    with pytest.raises(NoItemsError):
+        create_collection_from_items(str(tmp_path), SETTINGS, concurrency=1, current_datetime=NOW)
+
+    assert not (tmp_path / "collection.json").exists()
+
+
+def test_command_writes_the_collection_next_to_the_items(tmp_path: Path) -> None:
+    for item in ITEMS:
+        write_json(tmp_path / f"{item['id']}.json", item)
+
+    main(
+        [
+            "--uri",
+            str(tmp_path),
+            "--collection-id",
+            "01HQRJ",
+            "--region",
+            "wellington",
+            "--lifecycle",
+            "ongoing",
+            "--linz-slug",
+            "wellington_2024",
+            "--producer",
+            "Aerial Surveys",
+            "--licensor-list",
+            "Wellington City Council;Hutt City Council",
+            "--current-datetime",
+            NOW,
+        ]
+    )
+
+    stac = json.loads((tmp_path / "collection.json").read_text(encoding="utf-8"))
+    assert stac["title"] == "Wellington LiDAR Point Cloud (2024) - Draft"
+    assert stac["created"] == NOW
+    assert len([link for link in stac["links"] if link["rel"] == "item"]) == 2
+    assert [p["name"] for p in stac["providers"] if "licensor" in p["roles"]] == [
+        "Wellington City Council",
+        "Hutt City Council",
+    ]
