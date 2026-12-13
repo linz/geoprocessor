@@ -1,0 +1,336 @@
+{
+  "file_size": 4886,
+  "filename": "BY16_5000_0410.copc.laz",
+  "now": "2026-12-09T00:00:00+0000",
+  "pdal_version": "2.10.2 (git-version: 94fc56)",
+  "reader": "readers.copc",
+  "schema": {
+    "dimensions": [
+      {
+        "name": "X",
+        "size": 8,
+        "type": "floating"
+      },
+      {
+        "name": "Y",
+        "size": 8,
+        "type": "floating"
+      },
+      {
+        "name": "Z",
+        "size": 8,
+        "type": "floating"
+      },
+      {
+        "name": "Intensity",
+        "size": 2,
+        "type": "unsigned"
+      },
+      {
+        "name": "ReturnNumber",
+        "size": 1,
+        "type": "unsigned"
+      },
+      {
+        "name": "NumberOfReturns",
+        "size": 1,
+        "type": "unsigned"
+      },
+      {
+        "name": "ScanDirectionFlag",
+        "size": 1,
+        "type": "unsigned"
+      },
+      {
+        "name": "EdgeOfFlightLine",
+        "size": 1,
+        "type": "unsigned"
+      },
+      {
+        "name": "Classification",
+        "size": 1,
+        "type": "unsigned"
+      },
+      {
+        "name": "Synthetic",
+        "size": 1,
+        "type": "unsigned"
+      },
+      {
+        "name": "KeyPoint",
+        "size": 1,
+        "type": "unsigned"
+      },
+      {
+        "name": "Withheld",
+        "size": 1,
+        "type": "unsigned"
+      },
+      {
+        "name": "Overlap",
+        "size": 1,
+        "type": "unsigned"
+      },
+      {
+        "name": "ScanAngleRank",
+        "size": 4,
+        "type": "floating"
+      },
+      {
+        "name": "UserData",
+        "size": 1,
+        "type": "unsigned"
+      },
+      {
+        "name": "PointSourceId",
+        "size": 2,
+        "type": "unsigned"
+      },
+      {
+        "name": "GpsTime",
+        "size": 8,
+        "type": "floating"
+      },
+      {
+        "name": "ScanChannel",
+        "size": 1,
+        "type": "unsigned"
+      }
+    ]
+  },
+  "stats": {
+    "bbox": {
+      "EPSG:4326": {
+        "bbox": {
+          "maxx": 174.6876553,
+          "maxy": -37.03331755,
+          "maxz": 49.95,
+          "minx": 174.6865156,
+          "miny": -37.03423362,
+          "minz": 0.08
+        },
+        "boundary": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [174.68653553007192, -37.034233616105546, 0.08],
+              [174.68651561897065, -37.03333347088358, 0.08],
+              [174.68763536044466, -37.033317546096825, 49.95],
+              [174.68765528475038, -37.03421769080163, 49.95],
+              [174.68653553007192, -37.034233616105546, 0.08]
+            ]
+          ]
+        }
+      },
+      "native": {
+        "bbox": {
+          "maxx": 1750099.63,
+          "maxy": 5900099.99,
+          "maxz": 49.95,
+          "minx": 1750000,
+          "miny": 5900000.09,
+          "minz": 0.08
+        },
+        "boundary": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [1750000.0, 5900000.09, 0.08],
+              [1750000.0, 5900099.99, 0.08],
+              [1750099.6300000001, 5900099.99, 49.95],
+              [1750099.6300000001, 5900000.09, 49.95],
+              [1750000.0, 5900000.09, 0.08]
+            ]
+          ]
+        }
+      }
+    },
+    "statistic": [
+      {
+        "average": 1750048.217,
+        "count": 500,
+        "maximum": 1750099.63,
+        "minimum": 1750000,
+        "name": "X",
+        "position": 0,
+        "stddev": 29.2312095,
+        "variance": 854.463609
+      },
+      {
+        "average": 5900050.692,
+        "count": 500,
+        "maximum": 5900099.99,
+        "minimum": 5900000.09,
+        "name": "Y",
+        "position": 1,
+        "stddev": 29.4037841,
+        "variance": 864.5825193
+      },
+      {
+        "average": 24.81994,
+        "count": 500,
+        "maximum": 49.95,
+        "minimum": 0.08,
+        "name": "Z",
+        "position": 2,
+        "stddev": 14.51705201,
+        "variance": 210.744799
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "Intensity",
+        "position": 3,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "ReturnNumber",
+        "position": 4,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "NumberOfReturns",
+        "position": 5,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "ScanDirectionFlag",
+        "position": 6,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "EdgeOfFlightLine",
+        "position": 7,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 3.896,
+        "bins": {
+          "2.000000": 263,
+          "6.000000": 237
+        },
+        "count": 500,
+        "counts": ["2.000000/263", "6.000000/237"],
+        "maximum": 6,
+        "minimum": 2,
+        "name": "Classification",
+        "position": 8,
+        "stddev": 1.999294465,
+        "variance": 3.997178357
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "ScanAngleRank",
+        "position": 9,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "UserData",
+        "position": 10,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "PointSourceId",
+        "position": 11,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "GpsTime",
+        "position": 12,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "ScanChannel",
+        "position": 13,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "Synthetic",
+        "position": 14,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "KeyPoint",
+        "position": 15,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "Withheld",
+        "position": 16,
+        "stddev": 0,
+        "variance": 0
+      },
+      {
+        "average": 0,
+        "count": 500,
+        "maximum": 0,
+        "minimum": 0,
+        "name": "Overlap",
+        "position": 17,
+        "stddev": 0,
+        "variance": 0
+      }
+    ]
+  }
+}

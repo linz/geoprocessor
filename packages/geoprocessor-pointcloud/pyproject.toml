@@ -10,6 +10,7 @@ requires-python = "~=3.15.2"
 dependencies = [
     "geoprocessor-common",
     "geoprocessor-pdal",
+    "geoprocessor-stac",
     "linz-logger>=0.13.1",
 ]
 
@@ -36,3 +37,4 @@ package = true
 [tool.uv.sources]
 geoprocessor-common = { workspace = true }
 geoprocessor-pdal = { workspace = true }
+geoprocessor-stac = { workspace = true }
