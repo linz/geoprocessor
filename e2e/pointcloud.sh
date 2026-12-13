@@ -159,11 +159,42 @@ standardise_copc_source_crs() {
     <<<"$(metadata /tmp/pdal_good_header_1.copc.laz)"
 }
 
+pointcloud_collection_from_items() {
+  mkdir -p "${directory}/published" "${directory}/staging"
+  local collection_arguments=(--collection-id 123 --region wellington --linz-slug wellington_2023 --producer "Aerial Surveys"
+    --licensor "Wellington City Council")
+
+  # A published dataset of one tile, and its Collection
+  run standardise-copc "${stac_arguments[@]}" --from-file ./tests/data/copc_good_header.json --target /tmp/published/
+  run pointcloud-collection-from-items "${collection_arguments[@]}" --uri /tmp/published/ --lifecycle ongoing \
+    --current-datetime 2025-01-01T00:00:00Z
+  check '.type == "Collection" and .id == "123" and ."linz:geospatial_category" == "point-cloud" and (has("gsd") | not)
+    and .title == "Wellington LiDAR Point Cloud (2023) - Draft" and .created == "2025-01-01T00:00:00Z"
+    and [.links[] | select(.rel == "item") | .href] == ["./pdal_good_header_1.json"]
+    and .summaries."pc:count" == {"minimum": 10, "maximum": 10} and .summaries."pc:type" == ["lidar"]
+    and (.stac_extensions | any(contains("pointcloud"))) and (has("assets") | not)' \
+    <"${directory}/published/collection.json"
+
+  # A re-supply that adds a tile: the Collection keeps its ID and created date, and links both tiles
+  cat >"${directory}/resupply.json" <<'EOF'
+[{"output": "pdal_bad_header_1", "input": ["./tests/data/pdal_bad_header_1.laz"]}]
+EOF
+  run standardise-copc "${stac_arguments[@]}" --from-file /tmp/resupply.json --target /tmp/staging/
+  run pointcloud-collection-from-items "${collection_arguments[@]}" --uri /tmp/staging/ --odr-url /tmp/published/ \
+    --lifecycle completed --current-datetime 2025-06-01T00:00:00Z
+  check '.id == "123" and .created == "2025-01-01T00:00:00Z" and .updated == "2025-06-01T00:00:00Z"
+    and .title == "Wellington LiDAR Point Cloud (2023)"
+    and [.links[] | select(.rel == "item") | .href] == ["./pdal_bad_header_1.json", "./pdal_good_header_1.json"]
+    and .summaries."pc:count" == {"minimum": 10, "maximum": 367}' \
+    <"${directory}/staging/collection.json"
+}
+
 start "Fix LAZ headers" fix_laz_headers
 start "Standardise COPC" standardise_copc
 start "Standardise COPC (empty tile)" standardise_copc_empty_tile
 start "Standardise COPC (refuse to overwrite a source)" standardise_copc_refuses_to_overwrite_a_source
 start "Standardise COPC (source CRS)" standardise_copc_source_crs
+start "Point cloud collection from items (new and re-supply)" pointcloud_collection_from_items
 
 failures=()
 for index in "${!pids[@]}"; do
