@@ -22,6 +22,14 @@ def get_args_parser() -> CommonArgumentParser:
         help="Folder (S3 or local) of the published dataset, to re-supply it. Its Collection keeps its ID.",
     )
     parser.add_argument(
+        "--delete-all-existing-items",
+        dest="delete_all_existing_items",
+        help="Delete all existing Items in the collection before adding new Items. "
+        "To use in the case of re-creating an existing dataset.",
+        type=str_to_bool,
+        required=False,
+    )
+    parser.add_argument(
         "--region", dest="region", required=True, choices=HUMAN_READABLE_REGIONS.keys(), help="Region of the dataset."
     )
     parser.add_argument("--lifecycle", dest="lifecycle", required=True, choices=LIFECYCLES, help="Status of the dataset.")
@@ -72,6 +80,7 @@ def main(args: list[str] | None = None) -> None:
         licensors=coalesce_multi_single(arguments.licensor_list, arguments.licensor),
         geographic_description=arguments.geographic_description,
         add_title_suffix=arguments.add_title_suffix,
+        delete_existing_items=bool(arguments.delete_all_existing_items),
     )
     create_collection_from_items(
         arguments.uri, settings, arguments.concurrency, arguments.current_datetime, odr_url=arguments.odr_url
