@@ -20,9 +20,7 @@ from geoprocessor_raster.stac.constants import (
     DSM,
     DSM_HILLSHADE,
     DSM_HILLSHADE_IGOR,
-    HUMAN_READABLE_REGIONS,
     INTENSITY,
-    LIFECYCLE_SUFFIXES,
     NEAR_INFRARED_AERIAL_PHOTOS,
     NEAR_INFRARED_SATELLITE_IMAGERY,
     RURAL_AERIAL_PHOTOS,
@@ -30,6 +28,7 @@ from geoprocessor_raster.stac.constants import (
     SCANNED_AERIAL_PHOTOS,
     URBAN_AERIAL_PHOTOS,
 )
+from geoprocessor_stac.linz_wording import HUMAN_READABLE_REGIONS, LIFECYCLE_SUFFIXES
 
 ANY_ORTHO_AERIAL_PHOTOS = {
     ANCILLARY_AERIAL_PHOTOS,
