@@ -168,6 +168,9 @@ def get_gdal_band_offset(file: str, info: GdalInfo | None = None, preset: str | 
     return rgb_bands + band_nir_arg + band_alpha_arg + colorinterp_args
 
 
+# FIXME: band selection is duplicated in `get_gdal_band_offset` and `get_sample_command` (gdal_histograms.py),
+# and the output `-colorinterp` args repeat the relabelled band list instead of being built from it.
+# Revisit when users can specify how the input bands should be interpreted (TDE-2319)
 def fix_mislabelled_rgb_bands(bands: list[GdalInfoBand]) -> list[GdalInfoBand]:
     """Relabel bands that are known to be mislabelled as Gray/Undefined instead of RGB(NIR).
 
