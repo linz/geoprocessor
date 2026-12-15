@@ -1,5 +1,12 @@
 # Changelog
 
+## [11.4.1](https://github.com/linz/geoprocessor/compare/v11.4.0...v11.4.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **standardising:** treat satellite mosaics labelled gray/undefined as RGB TDE-2319 ([#1782](https://github.com/linz/geoprocessor/issues/1782)) ([cbe0178](https://github.com/linz/geoprocessor/commit/cbe01789fcc59b216ebeed35edc827396bfe7b01))
+
 ## [11.4.0](https://github.com/linz/geoprocessor/compare/v11.3.1...v11.4.0) (2026-12-10)
 
 
