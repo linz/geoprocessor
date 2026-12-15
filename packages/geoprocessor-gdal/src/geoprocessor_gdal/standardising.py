@@ -22,7 +22,6 @@ from geoprocessor_gdal.gdal.gdal_commands import (
     get_fillnodata_command,
     get_gdal_command,
     get_relabel_colorinterp_command,
-    get_relabel_gray_undefined_rgbnir_command,
     get_transform_srs_command,
 )
 from geoprocessor_gdal.gdal.gdal_footprint import create_footprint
@@ -190,8 +189,8 @@ def standardising(
 
         # Determine if VRT needs alpha
         vrt_add_alpha = check_vrt_alpha(source_files, config.gdal_preset)
-
-        # Relabel mislabelled RGBNIR bands (e.g. band 4 as Alpha, or Gray/Undefined) so the bands are picked correctly
+        # Relabel RGBNIR band 4 from Alpha to NIR in the file itself, GDAL would otherwise use it as the mask
+        # when building the VRT and warping. Gray/Undefined satellite mosaics are relabelled in memory instead.
         if config.gdal_preset == CompressionPreset.RGBNIR_ZSTD.value:
             for source_file in source_files:
                 if is_tiff(source_file):
@@ -299,9 +298,6 @@ def get_rgbnir_relabel_command(bands: list[GdalInfoBand]) -> list[str] | None:
     # Some RGBNIR files have band 4 (NIR) mislabelled as Alpha
     if labels[3] == "Alpha":
         return get_relabel_colorinterp_command()
-    # The satellite mosaics arrive labelled Gray/Undefined/Undefined + Undefined/NIR instead of Red/Green/Blue/NIR
-    if labels[:3] == ["Gray", "Undefined", "Undefined"] and labels[3] in ["Undefined", "NIR"]:
-        return get_relabel_gray_undefined_rgbnir_command()
     return None
 
 

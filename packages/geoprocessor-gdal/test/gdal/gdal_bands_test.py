@@ -2,6 +2,7 @@ from fake_gdalinfo import add_band, add_palette_band, fake_gdalinfo
 from geoprocessor_gdal.gdal.gdal_bands import get_gdal_band_offset
 from geoprocessor_gdal.gdal.gdal_presets import CompressionPreset
 from pytest import raises
+from pytest_subtests import SubTests
 
 
 def test_gdal_grey_bands() -> None:
@@ -152,3 +153,25 @@ def test_gdal_grey_bands_intensity_detection() -> None:
 
     bands = get_gdal_band_offset("some_file.tiff", gdalinfo, CompressionPreset.INTENSITY_ZSTD.value)
     assert " ".join(bands) == "-b 1"
+
+
+def test_gdal_satellite_mosaic_bands_detection(subtests: SubTests) -> None:
+    rgb_labels = "-colorinterp_1 red -colorinterp_2 green -colorinterp_3 blue"
+    cases = [
+        (["Gray", "Undefined", "Undefined", "Undefined"], None, f"-b 1 -b 2 -b 3 {rgb_labels}"),
+        (["Gray", "Undefined", "Undefined", "Undefined", "Alpha"], None, f"-b 1 -b 2 -b 3 -b 5 {rgb_labels}"),
+        (
+            ["Gray", "Undefined", "Undefined", "NIR"],
+            CompressionPreset.RGBNIR_ZSTD.value,
+            f"-b 1 -b 2 -b 3 -b 4 {rgb_labels} -colorinterp_4 nir",
+        ),
+    ]
+    for labels, preset, expected in cases:
+        with subtests.test(msg=f"{', '.join(labels)} ({preset or 'default'})"):
+            gdalinfo = fake_gdalinfo()
+            for color_interpretation in labels:
+                add_band(gdalinfo, color_interpretation=color_interpretation)
+
+            bands = get_gdal_band_offset("some_file.tiff", gdalinfo, preset)
+
+            assert " ".join(bands) == expected

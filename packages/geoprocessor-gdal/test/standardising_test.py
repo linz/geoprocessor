@@ -116,21 +116,11 @@ def test_apply_gdal_transformation_rescales_each_output_band(tmp_path: Path) -> 
 
 def test_get_rgbnir_relabel_command(subtests: SubTests) -> None:
     alpha_relabel = ["gdal_edit", "-colorinterp_4", "NIR"]
-    gray_undefined_relabel = [
-        "gdal_edit",
-        "-colorinterp_1",
-        "red",
-        "-colorinterp_2",
-        "green",
-        "-colorinterp_3",
-        "blue",
-        "-colorinterp_4",
-        "NIR",
-    ]
     cases = [
         (["Red", "Green", "Blue", "Alpha"], alpha_relabel),
-        (["Gray", "Undefined", "Undefined", "Undefined"], gray_undefined_relabel),
-        (["Gray", "Undefined", "Undefined", "NIR"], gray_undefined_relabel),
+        # Gray/Undefined satellite mosaics are relabelled in memory by `fix_mislabelled_rgb_bands`, not with gdal_edit
+        (["Gray", "Undefined", "Undefined", "Undefined"], None),
+        (["Gray", "Undefined", "Undefined", "NIR"], None),
         (["Red", "Green", "Blue", "NIR"], None),
         (["Red", "Green", "NIR", "Blue"], None),
         (["Undefined", "Undefined", "Undefined", "Undefined"], None),
