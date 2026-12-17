@@ -20,7 +20,7 @@ def get_commit_url() -> str:
     return "GIT_HASH not specified"
 
 
-def create_processing(software: dict[str, str], current_datetime: str) -> dict[str, Any]:
+def create_processing(software: Mapping[str, Any], current_datetime: str) -> dict[str, Any]:
     """Build the STAC processing extension fields (https://github.com/stac-extensions/processing).
 
     Args:
