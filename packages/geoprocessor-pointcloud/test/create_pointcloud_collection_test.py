@@ -256,6 +256,13 @@ def test_resupply_can_delete_the_published_items(tmp_path: Path) -> None:
     assert stac["summaries"]["pc:count"] == {"minimum": 50, "maximum": 50}
 
 
+def test_delete_existing_items_without_odr_url_is_ignored_with_a_warning(capsys: pytest.CaptureFixture[str]) -> None:
+    stac = create_pointcloud_collection(ITEMS, replace(SETTINGS, delete_existing_items=True), NOW).stac
+
+    assert len([link for link in stac["links"] if link["rel"] == "item"]) == len(ITEMS)
+    assert "--delete-all-existing-items is ignored" in capsys.readouterr().out
+
+
 def test_resupply_keeps_the_published_slug(tmp_path: Path) -> None:
     publish(tmp_path / "published", ITEMS)
 

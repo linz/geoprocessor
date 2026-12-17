@@ -168,6 +168,8 @@ def create_pointcloud_collection(
                 "Keeping existing Collection linz_slug."
             )
     else:
+        if settings.delete_existing_items:
+            get_log().warn("--delete-all-existing-items is ignored: it needs --odr-url, the published dataset to re-create")
         collection = STACCollection(settings.collection_id, current_datetime)
         collection.stac["linz:slug"] = settings.linz_slug
 
