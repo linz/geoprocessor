@@ -284,25 +284,6 @@ class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-at
 
         self.add_extension(StacExtensions.web_map_links.value)
 
-    def update_spatial_extent(self, item_bbox: list[float]) -> None:
-        """Update (if needed) the Collection spatial extent from a bounding box.
-
-        Args:
-            item_bbox: bounding box of an item added to the Collection
-        """
-        if not self.stac.get("extent", {}).get("spatial", {}).get("bbox"):
-            self.update_extent(bbox=item_bbox)
-            return
-
-        bbox = self.stac["extent"]["spatial"]["bbox"][0]
-
-        min_x = min(bbox[0], bbox[2], item_bbox[0], item_bbox[2])
-        min_y = min(bbox[1], bbox[3], item_bbox[1], item_bbox[3])
-        max_x = max(bbox[0], bbox[2], item_bbox[0], item_bbox[2])
-        max_y = max(bbox[1], bbox[3], item_bbox[1], item_bbox[3])
-
-        self.update_extent(bbox=[min_x, min_y, max_x, max_y])
-
     def remove_item_geometry_from_capture_area(self, item: dict[str, Any]) -> None:
         """Remove the geometry of an Item from the capture area of the Collection.
         The Item's geometry, usually tile shape (covering total or more of the footprint),
