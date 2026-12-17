@@ -2,6 +2,7 @@ import json
 import os
 
 import pytest
+from _pytest.capture import CaptureFixture
 from geoprocessor_common.files.fs import NoSuchFileError
 from geoprocessor_stac.base_collection import STACCollection, load_collection_for_resupply, merge_items_for_resupply
 from geoprocessor_stac.base_item import STACItem
@@ -150,3 +151,15 @@ def test_fields_go_before_created_and_updated() -> None:
     keys = list(collection.stac)
     assert keys.index("gsd") < keys.index("created") < keys.index("updated")
     assert collection.stac["updated"] == "2025-01-01T00:00:00Z"
+
+
+def test_load_collection_for_resupply_warns_on_slug_mismatch(tmp_path: str, capsys: CaptureFixture[str]) -> None:
+    collection = STACCollection("01HQ", NOW, fields={"linz:slug": "published-slug"})
+    collection.write_to(os.path.join(tmp_path, "collection.json"))
+
+    loaded = load_collection_for_resupply(
+        str(tmp_path), "01HQ", NOW, from_file=STACCollection.from_file, linz_slug="other-slug"
+    )
+
+    assert loaded.stac["linz:slug"] == "published-slug"
+    assert "Collection LINZ slug mismatch" in capsys.readouterr().out
