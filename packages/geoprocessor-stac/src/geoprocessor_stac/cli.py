@@ -11,19 +11,30 @@ def add_collection_arguments(parser: CommonArgumentParser) -> None:
 
     topo-workflows passes these by name, so keep their names and defaults as they are.
     """
-    parser.add_argument("--uri", dest="uri", required=True, help="Folder (S3 or local) of the Items, where the Collection is written.")
+    parser.add_argument(
+        "--uri", dest="uri", required=True, help="Folder (S3 or local) of the Items, where the Collection is written."
+    )
     parser.add_argument("--collection-id", dest="collection_id", required=True, help="ID of the STAC Collection.")
     parser.add_argument(
         "--odr-url",
         dest="odr_url",
         required=False,
-        help="Folder of the published dataset, to re-supply it. Example: 's3://nz-imagery/wellington/porirua_2024_0.1m/rgb/2193/'",
+        help=(
+            "Folder of the published dataset, to re-supply it. "
+            "Example: 's3://nz-imagery/wellington/porirua_2024_0.1m/rgb/2193/'"
+        ),
     )
-    parser.add_argument("--region", dest="region", required=True, choices=HUMAN_READABLE_REGIONS.keys(), help="Region of the dataset.")
-    parser.add_argument("--lifecycle", dest="lifecycle", required=True, choices=LIFECYCLES, help="Status of the dataset.")
-    parser.add_argument("--linz-slug", dest="linz_slug", required=True, help="linz:slug of the dataset, e.g. bay-of-plenty_2018-2019_0.1m.")
     parser.add_argument(
-        "--geographic-description", dest="geographic_description", required=False,
+        "--region", dest="region", required=True, choices=HUMAN_READABLE_REGIONS.keys(), help="Region of the dataset."
+    )
+    parser.add_argument("--lifecycle", dest="lifecycle", required=True, choices=LIFECYCLES, help="Status of the dataset.")
+    parser.add_argument(
+        "--linz-slug", dest="linz_slug", required=True, help="linz:slug of the dataset, e.g. bay-of-plenty_2018-2019_0.1m."
+    )
+    parser.add_argument(
+        "--geographic-description",
+        dest="geographic_description",
+        required=False,
         help="Optional geographic description of the dataset, e.g. Hutt City.",
     )
     parser.add_argument("--producer", dest="producer", help="Producer. Ignored if --producer-list is given.")
