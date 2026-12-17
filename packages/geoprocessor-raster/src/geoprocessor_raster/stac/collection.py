@@ -38,13 +38,10 @@ CAPTURE_DATES_FILE_NAME = "capture-dates.geojson"
 WARN_NO_PUBLISHED_CAPTURE_AREA = "no_published_capture_area"
 
 
-class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-attributes
+class ImageryCollection(STACCollection):
     gsd: Decimal
-    domain: str
-    data_type: DataType
     capture_area: dict[str, Any] | None = None
     publish_capture_area = True
-    add_title_suffix: bool = True
 
     def __init__(
         self,
@@ -69,14 +66,11 @@ class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-at
         )
 
         self.gsd = context.gsd
-        self.domain = context.domain
-        self.data_type = context.data_type
-        self.add_title_suffix = context.add_title_suffix
 
         # Only include data_type for `UINT16` categories that stay 16-bit (near-infrared imagery and intensity),
         # other `UINT16` sources are rescaled to 8-bit (WEBP)
-        if self.data_type == DataType.UINT16 and context.category in UINT16_CATEGORIES:
-            self.stac["data_type"] = self.data_type.value
+        if context.data_type == DataType.UINT16 and context.category in UINT16_CATEGORIES:
+            self.stac["data_type"] = context.data_type.value
 
         # Optional metadata - if not provided, the field will not be added to the Collection
         if event_name := context.event_name:
@@ -150,9 +144,6 @@ class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-at
 
         self.stac["updated"] = updated_datetime
         self.gsd = context.gsd
-        self.data_type = context.data_type
-        self.domain = context.domain
-        self.add_title_suffix = context.add_title_suffix
 
     def add_capture_area(
         self, polygons: list[BaseGeometry], target: str, description: str, artifact_target: str = "/tmp"
