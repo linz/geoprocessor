@@ -20,6 +20,8 @@ from geoprocessor_raster.stac.title_description import make_description, make_ti
 from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, merge_items_for_resupply
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.util.media_type import StacMediaType
+from typing import Any, cast
+from geoprocessor_stac.base_item import create_processing, get_commit_url
 from linz_logger import get_log
 from shapely.geometry.base import BaseGeometry
 
@@ -208,19 +210,9 @@ def create_or_load_base_item(
         get_log().debug("checksum_not_supplied", path=asset_path)
         file_content_checksum = fs.multihash(asset_path)
 
-    if (geoprocessor_hash := os.environ.get("GIT_HASH")) is not None:
-        commit_url = f"https://github.com/linz/geoprocessor/commit/{geoprocessor_hash}"
-    else:
-        commit_url = "GIT_HASH not specified"
-
-    processing_version = os.environ.get("GIT_VERSION", "GIT_VERSION not specified")
-
-    stac_processing = STACProcessing(
-        **{
-            "processing:datetime": current_datetime,
-            "processing:software": processing_package.to_stac_software(commit_url),
-            "processing:version": processing_version,
-        }
+    stac_processing = cast(
+        STACProcessing,
+        create_processing(processing_package.to_stac_software(get_commit_url()), current_datetime),
     )
 
     if odr_url:
