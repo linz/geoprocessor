@@ -16,6 +16,7 @@ dependencies = [
 
 [project.scripts]
 fix-laz-header = "geoprocessor_pointcloud.fix_laz_header:main"
+pointcloud-collection-from-items = "geoprocessor_pointcloud.collection_from_items:main"
 standardise-copc = "geoprocessor_pointcloud.standardise_copc:main"
 
 [dependency-groups]

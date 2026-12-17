@@ -1,0 +1,54 @@
+"""LINZ wording shared by the STAC Collections of every product (raster and point cloud)."""
+
+from typing import Any
+
+from geoprocessor_common.datetimes import convert_utc_to_nz_datetime, parse_rfc_3339_datetime
+
+HUMAN_READABLE_REGIONS = {
+    "antarctica": "Antarctica",
+    "auckland": "Auckland",
+    "bay-of-plenty": "Bay of Plenty",
+    "canterbury": "Canterbury",
+    "gisborne": "Gisborne",
+    "global": "Global",
+    "hawkes-bay": "Hawke's Bay",
+    "manawatu-whanganui": "Manawatū-Whanganui",
+    "marlborough": "Marlborough",
+    "nelson": "Nelson",
+    "new-zealand": "New Zealand",
+    "northland": "Northland",
+    "otago": "Otago",
+    "pacific-islands": "Pacific Islands",
+    "southland": "Southland",
+    "taranaki": "Taranaki",
+    "tasman": "Tasman",
+    "waikato": "Waikato",
+    "wellington": "Wellington",
+    "west-coast": "West Coast",
+    "chatham-islands": "Chatham Islands",
+    "offshore-islands": "Offshore Islands",
+}
+
+LIFECYCLE_SUFFIXES = {
+    "preview": "- Preview",
+    "ongoing": "- Draft",
+}
+
+
+def _capture_years(stac: dict[str, Any], used_for: str) -> tuple[int, int]:
+    """Get the start and end year of the Collection, in New Zealand time."""
+    temporal_extent = stac.get("extent", {}).get("temporal", {}).get("interval")
+    if not temporal_extent:
+        raise ValueError(f"temporal extent must be set before capturing years for {used_for}")
+    start_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][0])).year
+    end_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][1])).year
+    return start_year, end_year
+
+
+def _combine_with_region(region: str, term: str | None) -> str:
+    """Combine a region with a location term, avoiding repeated region text."""
+    if not term:
+        return region
+    if region.lower() in term.lower():
+        return term
+    return f"{region} - {term}"
