@@ -9,6 +9,7 @@ from geoprocessor_common.geometry import BoundingBox, GeojsonPolygon
 from geoprocessor_raster.stac.capture_area import get_capture_area_description
 from geoprocessor_raster.stac.collection import COLLECTION_FILE_NAME, ImageryCollection
 from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.constants import BASEMAPS_CATEGORIES
 from geoprocessor_raster.stac.item import (
     ImageryItem,
     STACAsset,
@@ -100,6 +101,9 @@ def create_collection(
         get_log().info(
             "Capture area created",
         )
+
+    if collection.stac["linz:geospatial_category"] in BASEMAPS_CATEGORIES:
+        collection.add_basemaps_links()
 
     return collection
 

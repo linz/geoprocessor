@@ -1,0 +1,6 @@
+[
+  {
+    "output": "CB19_5000_0202",
+    "input": ["./tests/data/input_nir_uint16_01.tif"]
+  }
+]
