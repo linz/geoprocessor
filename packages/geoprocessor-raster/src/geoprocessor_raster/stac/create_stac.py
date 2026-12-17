@@ -26,7 +26,6 @@ from shapely.geometry.base import BaseGeometry
 
 
 # pylint: disable=too-many-positional-arguments
-# pylint: disable=too-many-locals
 def create_collection(
     collection_context: CollectionContext,
     current_datetime: str,
@@ -110,8 +109,28 @@ def create_collection(
     return collection
 
 
+def add_derived_from_links(
+    item: ImageryItem, derived_from: list[str], start_datetime: str, end_datetime: str
+) -> tuple[str, str]:
+    """Link the Items this Item is derived from, and widen its dates to cover theirs.
+
+    Returns:
+        the start and end datetime, widened to include the derived Items' dates
+    """
+    for derived in derived_from:
+        derived_item_content = read(derived)
+        derived_stac = json.loads(derived_item_content.decode("UTF-8"))
+        if not start_datetime or derived_stac["properties"]["start_datetime"] < start_datetime:
+            start_datetime = derived_stac["properties"]["start_datetime"]
+        if not end_datetime or derived_stac["properties"]["end_datetime"] > end_datetime:
+            end_datetime = derived_stac["properties"]["end_datetime"]
+        item.add_link(
+            Link(path=derived, rel=Relation.DERIVED_FROM, media_type=StacMediaType.GEOJSON, file_content=derived_item_content)
+        )
+    return start_datetime, end_datetime
+
+
 # pylint: disable=too-many-arguments
-# pylint: disable=too-many-locals
 def create_item(
     asset_path: str,
     start_datetime: str,
@@ -152,21 +171,7 @@ def create_item(
         item.stac["links"] = [link for link in item.stac["links"] if link["rel"] != "derived_from"]
 
     if derived_from is not None:
-        for derived in derived_from:
-            derived_item_content = read(derived)
-            derived_stac = json.loads(derived_item_content.decode("UTF-8"))
-            if not start_datetime or derived_stac["properties"]["start_datetime"] < start_datetime:
-                start_datetime = derived_stac["properties"]["start_datetime"]
-            if not end_datetime or derived_stac["properties"]["end_datetime"] > end_datetime:
-                end_datetime = derived_stac["properties"]["end_datetime"]
-            item.add_link(
-                Link(
-                    path=derived,
-                    rel=Relation.DERIVED_FROM,
-                    media_type=StacMediaType.GEOJSON,
-                    file_content=derived_item_content,
-                )
-            )
+        start_datetime, end_datetime = add_derived_from_links(item, derived_from, start_datetime, end_datetime)
 
     item.update_datetime(start_datetime, end_datetime)
     item.update_spatial(geometry, bbox)
