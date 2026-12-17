@@ -801,6 +801,7 @@ def test_create_item_when_resupplying_with_changed_asset_file(subtests: SubTests
     with subtests.test(msg="assets.visual.updated"):
         assert item.stac["assets"]["visual"]["updated"] == current_datetime
 
+
 def test_merge_items_for_resupply(subtests: SubTests) -> None:
     published_items = [
         {"type": "Feature", "id": "item_a"},

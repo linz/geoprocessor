@@ -25,6 +25,7 @@ from shapely.geometry.base import BaseGeometry
 
 
 # pylint: disable=too-many-positional-arguments
+# pylint: disable=too-many-locals
 def create_collection(
     collection_context: CollectionContext,
     current_datetime: str,
@@ -110,6 +111,7 @@ def create_collection(
         collection.add_basemaps_links()
 
     return collection
+
 
 # pylint: disable=too-many-arguments
 # pylint: disable=too-many-locals
