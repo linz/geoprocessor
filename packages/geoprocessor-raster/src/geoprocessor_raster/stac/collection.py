@@ -61,6 +61,8 @@ class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-at
         self.data_type = context.data_type
         self.add_title_suffix = context.add_title_suffix
 
+        self.stac.pop("created")
+        self.stac.pop("updated")
         self.stac.update(
             {
                 "linz:lifecycle": context.lifecycle,
@@ -69,10 +71,11 @@ class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-at
                 "linz:security_classification": "unclassified",
                 "linz:slug": context.linz_slug,
                 "gsd": float(context.gsd),
+                "created": created_datetime,
+                "updated": updated_datetime,
             }
         )
 
-        self.stac["updated"] = updated_datetime
         # Only include data_type for `UINT16` categories that stay 16-bit (near-infrared imagery and intensity),
         # other `UINT16` sources are rescaled to 8-bit (WEBP)
         if self.data_type == DataType.UINT16 and context.category in UINT16_CATEGORIES:
