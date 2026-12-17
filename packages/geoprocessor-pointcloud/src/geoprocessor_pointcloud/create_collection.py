@@ -147,7 +147,13 @@ def create_pointcloud_collection(
         the Collection
     """
     if odr_url:
-        collection = load_collection_for_resupply(odr_url, settings.collection_id, current_datetime)
+        collection = load_collection_for_resupply(
+            odr_url,
+            settings.collection_id,
+            current_datetime,
+            from_file=STACCollection.from_file,
+            linz_slug=settings.linz_slug,
+        )
         if not settings.delete_existing_items:
             items = merge_items_for_resupply(collection.get_items_stac(), items)
         collection.reset_items()

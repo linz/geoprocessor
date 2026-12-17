@@ -124,7 +124,7 @@ def test_get_items_stac_of_an_unpublished_collection_is_empty() -> None:
 def test_load_collection_for_resupply_keeps_id_and_created(tmp_path: str) -> None:
     STACCollection("01HQ", NOW).write_to(os.path.join(tmp_path, "collection.json"))
 
-    loaded = load_collection_for_resupply(str(tmp_path), "01HQ", "2027-01-01T00:00:00Z")
+    loaded = load_collection_for_resupply(str(tmp_path), "01HQ", "2027-01-01T00:00:00Z", from_file=STACCollection.from_file)
 
     assert loaded.stac["id"] == "01HQ"
     assert loaded.stac["created"] == NOW
@@ -135,7 +135,7 @@ def test_load_collection_for_resupply_rejects_another_id(tmp_path: str) -> None:
     STACCollection("01HQ", NOW).write_to(os.path.join(tmp_path, "collection.json"))
 
     with pytest.raises(ValueError, match="input=OTHER != existing=01HQ"):
-        load_collection_for_resupply(str(tmp_path), "OTHER", NOW)
+        load_collection_for_resupply(str(tmp_path), "OTHER", NOW, from_file=STACCollection.from_file)
 
 
 def test_merge_items_for_resupply_replaces_items_with_the_same_id() -> None:
