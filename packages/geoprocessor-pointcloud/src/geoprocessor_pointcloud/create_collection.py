@@ -169,6 +169,17 @@ def create_pointcloud_collection(
         collection = STACCollection(settings.collection_id, current_datetime)
         collection.stac["linz:slug"] = settings.linz_slug
 
+        collection = STACCollection(
+            settings.collection_id,
+            current_datetime,
+            fields={
+                "linz:lifecycle": settings.lifecycle,
+                "linz:geospatial_category": POINT_CLOUD,
+                "linz:region": settings.region,
+                "linz:security_classification": "unclassified",
+                "linz:slug": settings.linz_slug,
+            },
+        )
     collection.stac.update(
         {
             "linz:lifecycle": settings.lifecycle,
