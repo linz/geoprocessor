@@ -1,6 +1,6 @@
 import os
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any
 
 from geoprocessor_pointcloud.classification import get_classification_classes
@@ -12,13 +12,13 @@ from geoprocessor_stac.base_collection import (
     merge_items_for_resupply,
     read_items,
 )
+from geoprocessor_stac.collection_settings import BaseCollectionSettings
 from geoprocessor_stac.linz_wording import (
     HUMAN_READABLE_REGIONS,
     LIFECYCLE_SUFFIXES,
     _capture_years,
     _combine_with_region,
 )
-from geoprocessor_stac.provider import Provider, ProviderRole, merge_provider_roles
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from linz_logger import get_log
 
@@ -27,32 +27,11 @@ POINT_CLOUD = "point-cloud"
 LIFECYCLES = ["under development", "preview", "ongoing", "completed", "deprecated"]
 
 
-@dataclass(frozen=True)
-class CollectionSettings:  # pylint: disable=too-many-instance-attributes
+@dataclass(kw_only=True)
+class CollectionSettings(BaseCollectionSettings):
     """What the user tells us about a point cloud dataset, to describe it in its Collection."""
 
     collection_id: str
-    region: str
-    """`linz:region`, e.g. "wellington", see `HUMAN_READABLE_REGIONS`"""
-    lifecycle: str
-    linz_slug: str
-    producers: list[str] = field(default_factory=list)
-    licensors: list[str] = field(default_factory=list)
-    geographic_description: str | None = None
-    """e.g. "Hutt City", added to the title after the region"""
-    add_title_suffix: bool = True
-    """add the lifecycle to the title, e.g. "- Draft" for an ongoing dataset"""
-    delete_existing_items: bool = False
-    """on a re-supply, drop every published Item and keep only the supplied ones, e.g. to re-create a dataset"""
-
-    @property
-    def providers(self) -> list[Provider]:
-        providers: list[Provider] = [
-            {"name": "Toitū Te Whenua Land Information New Zealand", "roles": [ProviderRole.HOST, ProviderRole.PROCESSOR]}
-        ]
-        providers.extend({"name": name, "roles": [ProviderRole.PRODUCER]} for name in self.producers)
-        providers.extend({"name": name, "roles": [ProviderRole.LICENSOR]} for name in self.licensors)
-        return merge_provider_roles(providers)
 
 
 def _format_capture_years(stac: dict[str, Any], used_for: str) -> str:
@@ -159,11 +138,6 @@ def create_pointcloud_collection(
         collection.reset_items()
         collection.reset_extent()
         collection.stac["providers"] = []
-        if collection.stac.get("linz:slug") != settings.linz_slug:
-            get_log().warn(
-                f"Collection LINZ slug mismatch: input={settings.linz_slug} != existing={collection.stac.get('linz:slug')}. "
-                "Keeping existing Collection linz_slug."
-            )
     else:
         if settings.delete_existing_items:
             get_log().warn("--delete-all-existing-items is ignored: it needs --odr-url, the published dataset to re-create")
