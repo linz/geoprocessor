@@ -9,7 +9,7 @@ import numpy.typing as npt
 import tifffile
 from geoprocessor_common.aws.aws_helper import is_s3
 from geoprocessor_common.files.fs_s3 import download
-from geoprocessor_gdal.gdal.gdal_bands import find_band, get_rgb_bands_args
+from geoprocessor_gdal.gdal.gdal_bands import find_band, fix_mislabelled_rgb_bands, get_rgb_bands_args
 from geoprocessor_gdal.gdal.gdal_helper import gdal_info, run_gdal
 from geoprocessor_gdal.gdal.gdalinfo import GdalInfo
 from geoprocessor_gdal.rescale_range import UINT16_MAX, BandRange, RescaleRange
@@ -226,7 +226,7 @@ def get_sample_command(info: GdalInfo, step: int, cache_mb: int) -> list[str]:
         a list of arguments to run `gdal_translate`
     """
     width, height = info["size"]
-    bands = info["bands"]
+    bands = fix_mislabelled_rgb_bands(info["bands"])
     if band_gray := find_band(bands, "Gray"):
         band_args = ["-b", str(band_gray["band"])]
     else:
