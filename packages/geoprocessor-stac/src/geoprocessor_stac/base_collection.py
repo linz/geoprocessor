@@ -1,6 +1,7 @@
 import json
 import os
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, Self
 
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string, parse_rfc_3339_datetime
 from geoprocessor_common.files.files_helper import ContentType
@@ -25,7 +26,14 @@ class STACCollection:
     stac: dict[str, Any]
     published_location: str | None = None
 
-    def __init__(self, id_: str, current_datetime: str) -> None:
+    def __init__(
+        self,
+        id_: str,
+        created_datetime: str,
+        updated_datetime: str | None = None,
+        fields: Mapping[str, Any] | None = None,
+    ) -> None:
+        """`fields` (e.g. `linz:*`, `gsd`) go before `created` and `updated`, to keep a stable key order."""
         self.stac = {
             "type": "Collection",
             "stac_version": STAC_VERSION,
@@ -36,12 +44,13 @@ class STACCollection:
             "license": "CC-BY-4.0",
             "links": [Link(path=f"./{COLLECTION_FILE_NAME}", rel=Relation.SELF, media_type=StacMediaType.JSON).stac],
             "providers": [],
-            "created": current_datetime,
-            "updated": current_datetime,
+            **(fields or {}),
+            "created": created_datetime,
+            "updated": updated_datetime or created_datetime,
         }
 
     @classmethod
-    def from_file(cls, path: str) -> "STACCollection":
+    def from_file(cls, path: str) -> Self:
         """Load a published Collection, e.g. to re-supply it. It keeps its `id` and `created`.
 
         Args:
@@ -92,11 +101,7 @@ class STACCollection:
         self.update_spatial_extent(item["bbox"])
 
     def update_spatial_extent(self, item_bbox: list[float]) -> None:
-        """Grow the spatial extent to include an Item bounding box.
-
-        Args:
-            item_bbox: the Item `bbox`, `[min_x, min_y, max_x, max_y]`
-        """
+        """Grow the spatial extent to include an Item bounding box. Copes with corners given in either order."""
         bbox = self.stac.get("extent", {}).get("spatial", {}).get("bbox")
         if not bbox:
             self.update_extent(bbox=item_bbox)
@@ -104,10 +109,10 @@ class STACCollection:
         current = bbox[0]
         self.update_extent(
             bbox=[
-                min(current[0], item_bbox[0]),
-                min(current[1], item_bbox[1]),
-                max(current[2], item_bbox[2]),
-                max(current[3], item_bbox[3]),
+                min(current[0], current[2], item_bbox[0], item_bbox[2]),
+                min(current[1], current[3], item_bbox[1], item_bbox[3]),
+                max(current[0], current[2], item_bbox[0], item_bbox[2]),
+                max(current[1], current[3], item_bbox[1], item_bbox[3]),
             ]
         )
 

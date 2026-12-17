@@ -1,4 +1,5 @@
 import os
+from collections.abc import Mapping
 from typing import Any
 
 from geoprocessor_common.geometry import BoundingBox, GeojsonPolygon
@@ -19,7 +20,7 @@ def get_commit_url() -> str:
     return "GIT_HASH not specified"
 
 
-def create_processing(software: dict[str, str], current_datetime: str) -> dict[str, Any]:
+def create_processing(software: Mapping[str, Any], current_datetime: str) -> dict[str, Any]:
     """Build the STAC processing extension fields (https://github.com/stac-extensions/processing).
 
     Args:
@@ -77,10 +78,10 @@ class STACItem:
         self.stac = {
             "type": "Feature",
             "stac_version": STAC_VERSION,
-            "stac_extensions": [],
             "id": id_,
             "links": [Link(path=f"./{id_}.json", rel=Relation.SELF, media_type=StacMediaType.GEOJSON).stac],
             "assets": {},
+            "stac_extensions": [],
             "properties": {"created": current_datetime, "updated": current_datetime},
         }
 
@@ -95,11 +96,11 @@ class STACItem:
         if any(field.startswith("file:") for field in asset):
             self.add_extension(StacExtensions.file.value)
 
-    def update_properties(self, properties: dict[str, Any]) -> None:
+    def update_properties(self, properties: Mapping[str, Any]) -> None:
         """Add or replace Item properties."""
         self.stac["properties"].update(properties)
 
-    def update_processing(self, processing: dict[str, Any]) -> None:
+    def update_processing(self, processing: Mapping[str, Any]) -> None:
         """Set the processing extension fields, see `create_processing()`."""
         self.update_properties(processing)
         self.add_extension(StacExtensions.processing.value)
@@ -126,6 +127,7 @@ class STACItem:
 
     def add_link(self, link: Link) -> None:
         """Add a link. An Item has only one `self`, `collection` and `parent` link, so those replace the old one."""
+        links = self.stac.setdefault("links", [])
         if link.stac["rel"] in [Relation.SELF, Relation.COLLECTION, Relation.PARENT]:
-            self.stac["links"] = [existing for existing in self.stac["links"] if existing["rel"] != link.stac["rel"]]
-        self.stac["links"].append(link.stac)
+            links[:] = [existing for existing in links if existing["rel"] != link.stac["rel"]]
+        links.append(link.stac)
