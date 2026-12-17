@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Any
+from typing import Any, Self
 
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string, parse_rfc_3339_datetime
 from geoprocessor_common.files.files_helper import ContentType
@@ -41,7 +41,7 @@ class STACCollection:
         }
 
     @classmethod
-    def from_file(cls, path: str) -> "STACCollection":
+    def from_file(cls, path: str) -> Self:
         """Load a published Collection, e.g. to re-supply it. It keeps its `id` and `created`.
 
         Args:
