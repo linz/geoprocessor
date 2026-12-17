@@ -10,14 +10,10 @@ from geoprocessor_common.datetimes import format_rfc_3339_datetime_string
 from geoprocessor_raster.stac.collection import ImageryCollection
 from geoprocessor_raster.stac.collection_context import CollectionContext
 from geoprocessor_raster.stac.constants import BASEMAPS_API_KEY
-from geoprocessor_raster.stac.create_stac import (
-    create_collection,
-    create_item,
-    get_items_to_replace,
-    merge_item_list_for_resupply,
-)
+from geoprocessor_raster.stac.create_stac import create_collection, create_item
 from geoprocessor_raster.testing.generators import any_gdal_processing_package, any_geometry_and_bbox, any_multihash_as_hex
 from geoprocessor_raster.testing.helpers import any_epoch_datetime, any_epoch_datetime_string
+from geoprocessor_stac.base_collection import merge_items_for_resupply
 from geoprocessor_stac.util.STAC_VERSION import STAC_VERSION
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from pytest_subtests import SubTests
@@ -805,43 +801,7 @@ def test_create_item_when_resupplying_with_changed_asset_file(subtests: SubTests
     with subtests.test(msg="assets.visual.updated"):
         assert item.stac["assets"]["visual"]["updated"] == current_datetime
 
-
-def test_get_items_to_replace() -> None:
-    published_items = [
-        {
-            "type": "Feature",
-            "id": "item_a",
-        },
-        {
-            "type": "Feature",
-            "id": "item_b",
-        },
-        {
-            "type": "Feature",
-            "id": "item_c",
-        },
-    ]
-    supplied_item = [
-        {
-            "type": "Feature",
-            "id": "item_d",
-        },
-        {
-            "type": "Feature",
-            "id": "item_b",
-        },
-    ]
-
-    items_to_replace = get_items_to_replace(published_items, supplied_item)
-    assert items_to_replace == [
-        {
-            "type": "Feature",
-            "id": "item_b",
-        }
-    ]
-
-
-def test_merge_item_list_for_resupply(fake_collection_context: CollectionContext, subtests: SubTests) -> None:
+def test_merge_items_for_resupply(subtests: SubTests) -> None:
     published_items = [
         {"type": "Feature", "id": "item_a"},
         {"type": "Feature", "id": "item_b"},
@@ -855,16 +815,8 @@ def test_merge_item_list_for_resupply(fake_collection_context: CollectionContext
             "properties": {"start_datetime": "2024-09-02T12:00:00Z", "end_datetime": "2024-09-02T12:00:00Z"},
         },
     ]
-    links = [
-        {"rel": "item", "href": "./item_a.json"},
-        {"rel": "item", "href": "./item_b.json"},
-        {"rel": "item", "href": "./item_c.json"},
-        {"rel": "self", "href": "./collection.json"},
-    ]
 
-    collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
-    collection.stac["links"] = links
-    merged_items = merge_item_list_for_resupply(collection, published_items, supplied_items)
+    merged_items = merge_items_for_resupply(published_items, supplied_items)
 
     with subtests.test("merged items"):
         assert merged_items == [

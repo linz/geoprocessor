@@ -17,7 +17,7 @@ from geoprocessor_raster.stac.item import (
     STACProcessingPackage,
 )
 from geoprocessor_raster.stac.title_description import make_description, make_title
-from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME
+from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, merge_items_for_resupply
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.util.media_type import StacMediaType
 from linz_logger import get_log
@@ -69,7 +69,10 @@ def create_collection(
         collection.update(collection_context, current_datetime)
         if not collection_context.delete_existing_items:
             published_items = collection.get_items_stac()
-            stac_items = merge_item_list_for_resupply(collection, published_items, stac_items)
+            supplied_ids = {item["id"] for item in stac_items}
+            for replaced in (item for item in published_items if item["id"] in supplied_ids):
+                collection.remove_item_geometry_from_capture_area(replaced)
+            stac_items = merge_items_for_resupply(published_items, stac_items)
         # Remove all Item links
         collection.reset_items()
         # Empty extents so they can be recalculated
@@ -107,49 +110,6 @@ def create_collection(
         collection.add_basemaps_links()
 
     return collection
-
-
-def get_items_to_replace(supplied_items: list[dict[str, Any]], published_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Get the items that need to be replaced in the published Collection.
-
-    Args:
-        supplied_items: Items that have been supplied
-        published_items: Items already published
-
-    Returns:
-        a list of Items to replace
-    """
-    published_items_dict = {item["id"]: item for item in published_items}
-    items_to_replace = [
-        published_items_dict[supplied_item["id"]]
-        for supplied_item in supplied_items
-        if supplied_item["id"] in published_items_dict
-    ]
-    return items_to_replace
-
-
-def merge_item_list_for_resupply(
-    collection: ImageryCollection, published_items: list[dict[str, Any]], supplied_items: list[dict[str, Any]]
-) -> list[dict[str, Any]]:
-    """Merge the existing Items with the resupply Items into a single list.
-    Prepare the Collection for resupply by removing the Items that need to be replaced.
-
-    Args:
-        collection: a published Collection
-        published_items: already published items of the Collection
-        supplied_items: items that have been supplied
-
-    Returns:
-        merged list of Items to add to the Collection
-    """
-    items_to_replace = get_items_to_replace(supplied_items, published_items)
-
-    for item_to_remove in items_to_replace:
-        collection.remove_item_geometry_from_capture_area(item_to_remove)
-        published_items.remove(item_to_remove)
-
-    return supplied_items + published_items
-
 
 # pylint: disable=too-many-arguments
 # pylint: disable=too-many-locals
