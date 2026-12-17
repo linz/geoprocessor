@@ -58,6 +58,16 @@ check() {
   jq --exit-status "$@" >/dev/null
 }
 
+# The `file:checksum` of a file: "1220" (SHA-256 as a multihash) and its SHA-256 in hex
+multihash() {
+  echo "1220$(sha256sum "$1" | cut --delimiter=' ' --fields=1)"
+}
+
+# The `file:checksum` of a Collection's Item link, from the href of the link and the path of the Collection
+link_checksum() {
+  jq --raw-output --arg href "$1" '.links[] | select(.rel == "item" and .href == $href) | ."file:checksum"' "$2"
+}
+
 fix_laz_headers() {
   run fix-laz-header --files ./tests/data/pdal_bad_header_1.laz ./tests/data/pdal_good_header_1.laz --target /tmp/
   # A good header is kept as it is, a bad one is rewritten. `cmp` exits 1 when the files differ, and 2 when one is
@@ -160,7 +170,7 @@ standardise_copc_source_crs() {
 }
 
 pointcloud_collection_from_items() {
-  mkdir -p "${directory}/published" "${directory}/staging"
+  mkdir -p "${directory}/published" "${directory}/staging" "${directory}/replace"
   local collection_arguments=(--collection-id 123 --region wellington --linz-slug wellington_2023 --producer "Aerial Surveys"
     --licensor "Wellington City Council")
 
@@ -174,6 +184,9 @@ pointcloud_collection_from_items() {
     and .summaries."pc:count" == {"minimum": 10, "maximum": 10} and .summaries."pc:type" == ["lidar"]
     and (.stac_extensions | any(contains("pointcloud"))) and (has("assets") | not)' \
     <"${directory}/published/collection.json"
+  # The Collection works out each link's checksum by writing the Item again, so it must match the Item file
+  [[ "$(link_checksum ./pdal_good_header_1.json "${directory}/published/collection.json")" == \
+    "$(multihash "${directory}/published/pdal_good_header_1.json")" ]]
 
   # A re-supply that adds a tile: the Collection keeps its ID and created date, and links both tiles
   cat >"${directory}/resupply.json" <<'EOF'
@@ -187,6 +200,25 @@ EOF
     and [.links[] | select(.rel == "item") | .href] == ["./pdal_bad_header_1.json", "./pdal_good_header_1.json"]
     and .summaries."pc:count" == {"minimum": 10, "maximum": 367}' \
     <"${directory}/staging/collection.json"
+  # The added Item is in staging, the kept one is still the published file
+  [[ "$(link_checksum ./pdal_bad_header_1.json "${directory}/staging/collection.json")" == \
+    "$(multihash "${directory}/staging/pdal_bad_header_1.json")" ]]
+  [[ "$(link_checksum ./pdal_good_header_1.json "${directory}/staging/collection.json")" == \
+    "$(multihash "${directory}/published/pdal_good_header_1.json")" ]]
+
+  # A re-supply that replaces the published tile, with another vertical datum so its Item differs from the published one
+  run standardise-copc "${stac_arguments[@]}" --from-file ./tests/data/copc_good_header.json --source-crs EPSG:2193+4440 \
+    --target /tmp/replace/
+  # `! cmp` would not fail the case: errexit ignores a negated command
+  local status=0
+  cmp --silent "${directory}/replace/pdal_good_header_1.json" "${directory}/published/pdal_good_header_1.json" || status=$?
+  ((status == 1))
+  run pointcloud-collection-from-items "${collection_arguments[@]}" --uri /tmp/replace/ --odr-url /tmp/published/ \
+    --lifecycle completed --current-datetime 2025-06-01T00:00:00Z
+  # Linked once, with the checksum of the supplied Item
+  check '[.links[] | select(.rel == "item") | .href] == ["./pdal_good_header_1.json"]' <"${directory}/replace/collection.json"
+  [[ "$(link_checksum ./pdal_good_header_1.json "${directory}/replace/collection.json")" == \
+    "$(multihash "${directory}/replace/pdal_good_header_1.json")" ]]
 }
 
 start "Fix LAZ headers" fix_laz_headers
@@ -194,7 +226,7 @@ start "Standardise COPC" standardise_copc
 start "Standardise COPC (empty tile)" standardise_copc_empty_tile
 start "Standardise COPC (refuse to overwrite a source)" standardise_copc_refuses_to_overwrite_a_source
 start "Standardise COPC (source CRS)" standardise_copc_source_crs
-start "Point cloud collection from items (new and re-supply)" pointcloud_collection_from_items
+start "Point cloud collection from items (new, re-supply that adds, re-supply that replaces)" pointcloud_collection_from_items
 
 failures=()
 for index in "${!pids[@]}"; do
