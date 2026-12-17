@@ -10,8 +10,8 @@
   "license": "CC-BY-4.0",
   "links": [
     {
-      "rel": "self",
       "href": "./collection.json",
+      "rel": "self",
       "type": "application/json"
     },
     {

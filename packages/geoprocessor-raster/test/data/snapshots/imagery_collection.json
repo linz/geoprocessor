@@ -1,14 +1,18 @@
 {
   "type": "Collection",
   "stac_version": "1.0.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/file/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
   "id": "01HSNAPSHOTIMAGERY0000000000",
   "title": "Hawke's Bay 0.3m Rural Aerial Photos (2023)",
   "description": "Orthophotography within the Hawke's Bay region captured in the 2023 flying season.",
   "license": "CC-BY-4.0",
   "links": [
     {
-      "rel": "self",
       "href": "./collection.json",
+      "rel": "self",
       "type": "application/json"
     },
     {
@@ -113,9 +117,5 @@
       "file:checksum": "1220a0fc5a192d65d60579f9c7c14074e709e3902a5d21c76eb9458587fb37b0b6ce",
       "file:size": 209
     }
-  },
-  "stac_extensions": [
-    "https://stac-extensions.github.io/file/v2.0.0/schema.json",
-    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
-  ]
+  }
 }
