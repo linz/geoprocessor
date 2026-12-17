@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Any
+from typing import Any, cast
 
 from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import get_file_name_from_path
@@ -18,10 +18,9 @@ from geoprocessor_raster.stac.item import (
 )
 from geoprocessor_raster.stac.title_description import make_description, make_title
 from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, merge_items_for_resupply
+from geoprocessor_stac.base_item import create_processing, get_commit_url
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.util.media_type import StacMediaType
-from typing import Any, cast
-from geoprocessor_stac.base_item import create_processing, get_commit_url
 from linz_logger import get_log
 from shapely.geometry.base import BaseGeometry
 
