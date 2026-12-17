@@ -101,11 +101,7 @@ class STACCollection:
         self.update_spatial_extent(item["bbox"])
 
     def update_spatial_extent(self, item_bbox: list[float]) -> None:
-        """Grow the spatial extent to include an Item bounding box.
-
-        Args:
-            item_bbox: the Item `bbox`, `[min_x, min_y, max_x, max_y]`
-        """
+        """Grow the spatial extent to include an Item bounding box. Copes with corners given in either order."""
         bbox = self.stac.get("extent", {}).get("spatial", {}).get("bbox")
         if not bbox:
             self.update_extent(bbox=item_bbox)
@@ -113,10 +109,10 @@ class STACCollection:
         current = bbox[0]
         self.update_extent(
             bbox=[
-                min(current[0], item_bbox[0]),
-                min(current[1], item_bbox[1]),
-                max(current[2], item_bbox[2]),
-                max(current[3], item_bbox[3]),
+                min(current[0], current[2], item_bbox[0], item_bbox[2]),
+                min(current[1], current[3], item_bbox[1], item_bbox[3]),
+                max(current[0], current[2], item_bbox[0], item_bbox[2]),
+                max(current[1], current[3], item_bbox[1], item_bbox[3]),
             ]
         )
 
