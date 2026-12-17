@@ -273,6 +273,15 @@ def test_resupply_keeps_the_published_slug(tmp_path: Path) -> None:
     assert stac["linz:slug"] == "wellington_2024"
 
 
+def test_resupply_without_geographic_description_removes_the_published_one(tmp_path: Path) -> None:
+    publish(tmp_path / "published", ITEMS, replace(SETTINGS, geographic_description="Hutt City"))
+
+    stac = create_pointcloud_collection(ITEMS, SETTINGS, NOW, odr_url=str(tmp_path / "published")).stac
+
+    assert "linz:geographic_description" not in stac
+    assert stac["title"] == "Wellington LiDAR Point Cloud (2024)"
+
+
 def test_resupply_rejects_another_collection_id(tmp_path: Path) -> None:
     publish(tmp_path / "published", ITEMS)
 
