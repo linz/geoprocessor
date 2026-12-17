@@ -40,7 +40,8 @@ def get_args_parser() -> CommonArgumentParser:
         "--geographic-description",
         dest="geographic_description",
         required=False,
-        help="Optional geographic description of the dataset, e.g. Hutt City.",
+        help="Optional geographic description of the dataset, e.g. Hutt City. "
+        "On a re-supply, leaving it out removes the published one.",
     )
     parser.add_argument("--producer", dest="producer", help="Producer. Ignored if --producer-list is given.")
     parser.add_argument("--producer-list", dest="producer_list", help="Semicolon delimited list of producers.")

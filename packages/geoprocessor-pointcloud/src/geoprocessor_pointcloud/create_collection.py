@@ -177,6 +177,8 @@ def create_pointcloud_collection(
             "linz:security_classification": "unclassified",
         }
     )
+    # Optional metadata - if not provided, the field will be removed from the Collection, as for raster.
+    # On a re-supply, the arguments describe the dataset in full, so a published value must be passed again to keep it.
     if settings.geographic_description:
         collection.stac["linz:geographic_description"] = settings.geographic_description
     else:
