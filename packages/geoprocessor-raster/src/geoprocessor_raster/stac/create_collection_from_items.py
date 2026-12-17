@@ -4,15 +4,16 @@ from typing import TYPE_CHECKING
 
 from boto3 import client
 from geoprocessor_common.cli.cli_helper import get_geometry_from_geojson_feature, get_non_empty_features
-from geoprocessor_common.files.files_helper import SUFFIX_FOOTPRINT, SUFFIX_JSON
+from geoprocessor_common.files.files_helper import SUFFIX_FOOTPRINT
 from geoprocessor_common.files.fs import list_file_names
 from geoprocessor_common.files.fs_s3 import bucket_name_from_path, get_object_parallel_multithreading, prefix_from_path, read
 from geoprocessor_common.log.time_helper import time_in_ms
 from geoprocessor_raster.stac.collection import CAPTURE_DATES_FILE_NAME, ImageryCollection
 from geoprocessor_raster.stac.collection_context import CollectionContext
 from geoprocessor_raster.stac.create_stac import create_collection
-from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME
+from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, NoItemsError, read_items
 from linz_logger import get_log
+from shapely.geometry.base import BaseGeometry
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
@@ -20,11 +21,25 @@ else:
     S3Client = dict
 
 
-class NoItemsError(Exception):
-    pass
+def read_capture_area_polygons(uri: str, supplied_capture_area: str | None, concurrency: int) -> list[BaseGeometry]:
+    """The polygons for the capture area: from the supplied capture area, or else from the footprint files in `uri`."""
+    polygons = []
+    if supplied_capture_area:
+        content = json.loads(read(supplied_capture_area))
+        for feature in get_non_empty_features(content, supplied_capture_area):
+            polygons.append(get_geometry_from_geojson_feature(feature, supplied_capture_area))
+        return polygons
+
+    s3_client: S3Client = client("s3")
+    footprint_files = [
+        os.path.join(prefix_from_path(uri), name) for name in list_file_names(uri, suffix=SUFFIX_FOOTPRINT, recursive=True)
+    ]
+    for key, result in get_object_parallel_multithreading(bucket_name_from_path(uri), footprint_files, s3_client, concurrency):
+        for feature in get_non_empty_features(json.load(result["Body"]), key):
+            polygons.append(get_geometry_from_geojson_feature(feature, key))
+    return polygons
 
 
-# pylint: disable=too-many-locals
 # pylint: disable=too-many-positional-arguments
 def create_collection_from_items(
     collection_context: CollectionContext,
@@ -59,63 +74,21 @@ def create_collection_from_items(
     """
     start_time = time_in_ms()
     collection_id = collection_context.collection_id
+    if not collection_id:
+        raise ValueError("a collection_id is needed to find the Collection's Items")
 
     if collection_context.add_capture_dates:
         supplied_capture_area = os.path.join(uri, CAPTURE_DATES_FILE_NAME)
         get_log().info("Using capture dates file to generate capture area", capture_dates_path=supplied_capture_area)
 
-    s3_client: S3Client = client("s3")
-
-    files_to_read = [
-        os.path.join(prefix_from_path(uri), name)
-        for name in list_file_names(uri, recursive=True)
-        if name.endswith((SUFFIX_JSON, SUFFIX_FOOTPRINT))
-    ]
-    get_log().info("Files Listed", number_of_files=len(files_to_read))
-
-    items_to_add = []
-    polygons = []
-
-    if supplied_capture_area:
-        content = json.loads(read(supplied_capture_area))
-        features = get_non_empty_features(content, supplied_capture_area)
-        for feature in features:
-            polygons.append(get_geometry_from_geojson_feature(feature, supplied_capture_area))
-
-    for key, result in get_object_parallel_multithreading(bucket_name_from_path(uri), files_to_read, s3_client, concurrency):
-        content = json.load(result["Body"])
-        # The following if/else looks like it could be avoided by listing each suffix separately,
-        # but we would have to call `get_object_parallel_multithreading()` for each of them to avoid this if/else.
-        if key.endswith(SUFFIX_JSON):
-            if content["type"] != "Feature":
-                get_log().warn(
-                    "skipping: not a STAC item",
-                    file=key,
-                    action="collection_from_items",
-                    reason="skip",
-                )
-                continue
-            item_collection_id = content.get("collection")
-            if collection_id != item_collection_id:
-                get_log().warn(
-                    f"skipping: {item_collection_id} and {collection_id} do not match",
-                    file=key,
-                    action="collection_from_items",
-                    reason="skip",
-                )
-                continue
-            items_to_add.append(content)
-            get_log().info("Item will be added to Collection", item=content["id"], file=key)
-        elif key.endswith(SUFFIX_FOOTPRINT) and not supplied_capture_area:
-            features = get_non_empty_features(content, key)
-            for feature in features:
-                polygons.append(get_geometry_from_geojson_feature(feature, key))
-
-    if len(items_to_add) == 0:
-        get_log().error(
-            f"Collection {collection_id} has no items. Collection will not be created.",
-        )
+    # 1. Items: read, filtered to this Collection and sorted by id, by the core
+    items_to_add = read_items(uri, collection_id, concurrency, recursive=True)
+    if not items_to_add:
+        get_log().error(f"Collection {collection_id} has no items. Collection will not be created.")
         raise NoItemsError(f"Collection {collection_id} has no items")
+
+    # 2. Capture area polygons: from the supplied capture area, or else from the footprint files
+    polygons = read_capture_area_polygons(uri, supplied_capture_area, concurrency)
 
     collection = create_collection(
         collection_context=collection_context,
@@ -133,10 +106,8 @@ def create_collection_from_items(
 
     get_log().info(
         "Collection created",
-        item_count=len(files_to_read),
-        item_match_count=len(items_to_add),
+        item_count=len(items_to_add),
         duration=time_in_ms() - start_time,
         destination=destination,
     )
-
     return collection
