@@ -20,11 +20,10 @@ from geoprocessor_raster.stac.constants import (
     NEAR_INFRARED_AERIAL_PHOTOS,
     NEAR_INFRARED_SATELLITE_IMAGERY,
 )
-from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, STACCollection
+from geoprocessor_stac.base_collection import STACCollection
 from geoprocessor_stac.json_codec import dict_to_json_bytes
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.provider import Provider
-from geoprocessor_stac.util.STAC_VERSION import STAC_VERSION
 from geoprocessor_stac.util.media_type import StacMediaType
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from linz_logger import get_log
