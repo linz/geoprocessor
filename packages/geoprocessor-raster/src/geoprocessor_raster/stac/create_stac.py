@@ -17,7 +17,7 @@ from geoprocessor_raster.stac.item import (
     STACProcessingPackage,
 )
 from geoprocessor_raster.stac.title_description import make_description, make_title
-from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, merge_items_for_resupply
+from geoprocessor_stac.base_collection import load_collection_for_resupply, merge_items_for_resupply
 from geoprocessor_stac.base_item import create_processing, get_commit_url
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.util.media_type import StacMediaType
@@ -54,20 +54,16 @@ def create_collection(
         an ImageryCollection object
     """
     if odr_url:
-        existing_collection_path = os.path.join(odr_url, COLLECTION_FILE_NAME)
-        get_log().info("Retrieving existing Collection", path=existing_collection_path)
         load_existing_capture_area = not (collection_context.delete_existing_items or supplied_capture_area)
-        collection = ImageryCollection.from_file(existing_collection_path, load_existing_capture_area)
-        if collection_context.collection_id != collection.stac["id"]:
-            raise ValueError(
-                f"Collection ID mismatch: input={collection_context.collection_id} != existing={collection.stac['id']}"
-            )
-        if collection_context.linz_slug != collection.stac["linz:slug"]:
-            get_log().warn(
-                f"Collection LINZ slug mismatch: input={collection_context.linz_slug} != "
-                f"existing={collection.stac['linz:slug']}."
-                "Keeping existing Collection linz_slug."
-            )
+        if not collection_context.collection_id:
+            raise ValueError("a collection_id is needed to re-supply a published Collection")
+        collection = load_collection_for_resupply(
+            odr_url,
+            collection_context.collection_id,
+            current_datetime,
+            linz_slug=collection_context.linz_slug,
+            from_file=lambda path: ImageryCollection.from_file(path, load_existing_capture_area),
+        )
         collection.update(collection_context, current_datetime)
         if not collection_context.delete_existing_items:
             published_items = collection.get_items_stac()

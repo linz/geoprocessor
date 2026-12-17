@@ -1,8 +1,8 @@
 import json
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Self
+from typing import Any, Self, TypeVar
 
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string, parse_rfc_3339_datetime
 from geoprocessor_common.files.files_helper import ContentType
@@ -177,16 +177,25 @@ class STACCollection:
         write(destination, dict_to_json_bytes(self.stac), content_type=ContentType.JSON.value)
 
 
-def load_collection_for_resupply(odr_url: str, collection_id: str, current_datetime: str) -> STACCollection:
-    """Load a published Collection to re-supply it: it keeps its `id` and `created`, and gets a new `updated`.
+C = TypeVar("C", bound="STACCollection")
+"""A STACCollection or a subclass of it, e.g. ImageryCollection"""
 
-    Read its Items with `get_items_stac()` before `reset_items()` and `reset_extent()`, then add the
-    `merge_items_for_resupply()` Items again.
+
+def load_collection_for_resupply(
+    odr_url: str,
+    collection_id: str,
+    current_datetime: str,
+    from_file: Callable[[str], C],
+    linz_slug: str | None = None,
+) -> C:
+    """Load a published Collection to re-supply it: it keeps its `id`, `created` and `linz:slug`, and gets a new `updated`.
 
     Args:
         odr_url: the folder of the published dataset, which has its `collection.json`
         collection_id: the Collection ID given for the re-supply, which must be the published one
         current_datetime: the new `updated` date
+        linz_slug: the slug given for the re-supply; a warning is logged if it differs from the published one
+        from_file: how to load the Collection, e.g. `ImageryCollection.from_file` with its capture area
 
     Raises:
         ValueError: if `collection_id` is not the ID of the published Collection
@@ -196,9 +205,14 @@ def load_collection_for_resupply(odr_url: str, collection_id: str, current_datet
     """
     path = os.path.join(odr_url, COLLECTION_FILE_NAME)
     get_log().info("Retrieving existing Collection", path=path)
-    collection = STACCollection.from_file(path)
+    collection = from_file(path)
     if collection.stac["id"] != collection_id:
         raise ValueError(f"Collection ID mismatch: input={collection_id} != existing={collection.stac['id']}")
+    if linz_slug and collection.stac.get("linz:slug") != linz_slug:
+        get_log().warn(
+            f"Collection LINZ slug mismatch: input={linz_slug} != existing={collection.stac.get('linz:slug')}. "
+            "Keeping existing Collection linz_slug."
+        )
     collection.stac["updated"] = current_datetime
     return collection
 
