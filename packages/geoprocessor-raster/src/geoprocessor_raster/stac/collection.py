@@ -20,6 +20,7 @@ from geoprocessor_raster.stac.constants import (
     NEAR_INFRARED_AERIAL_PHOTOS,
     NEAR_INFRARED_SATELLITE_IMAGERY,
 )
+from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, STACCollection
 from geoprocessor_stac.json_codec import dict_to_json_bytes
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.provider import Provider
@@ -37,20 +38,17 @@ NEAR_INFRARED_CATEGORIES = {
     NEAR_INFRARED_SATELLITE_IMAGERY,
 }
 UINT16_CATEGORIES = {*NEAR_INFRARED_CATEGORIES, INTENSITY}
-COLLECTION_FILE_NAME = "collection.json"
 CAPTURE_AREA_FILE_NAME = "capture-area.geojson"
 CAPTURE_DATES_FILE_NAME = "capture-dates.geojson"
 WARN_NO_PUBLISHED_CAPTURE_AREA = "no_published_capture_area"
 
 
-class ImageryCollection:  # pylint: disable=too-many-instance-attributes
-    stac: dict[str, Any]
+class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-attributes
     gsd: Decimal
     domain: str
     data_type: DataType
     capture_area: dict[str, Any] | None = None
     publish_capture_area = True
-    published_location: str | None = None
     add_title_suffix: bool = True
 
     def __init__(
@@ -61,31 +59,25 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
     ) -> None:
         if not context.collection_id:
             context.collection_id = str(ulid.ULID())
+        super().__init__(context.collection_id, created_datetime)
 
         self.gsd = context.gsd
         self.domain = context.domain
         self.data_type = context.data_type
         self.add_title_suffix = context.add_title_suffix
 
-        self.stac = {
-            "type": "Collection",
-            "stac_version": STAC_VERSION,
-            "id": context.collection_id,
-            "title": "",
-            "description": "",
-            "license": "CC-BY-4.0",
-            "links": [{"rel": "self", "href": "./collection.json", "type": "application/json"}],
-            "providers": [],
-            "linz:lifecycle": context.lifecycle,
-            "linz:geospatial_category": context.category,
-            "linz:region": context.region,
-            "linz:security_classification": "unclassified",
-            "linz:slug": context.linz_slug,
-            "gsd": float(context.gsd),
-            "created": created_datetime,
-            "updated": updated_datetime,
-        }
+        self.stac.update(
+            {
+                "linz:lifecycle": context.lifecycle,
+                "linz:geospatial_category": context.category,
+                "linz:region": context.region,
+                "linz:security_classification": "unclassified",
+                "linz:slug": context.linz_slug,
+                "gsd": float(context.gsd),
+            }
+        )
 
+        self.stac["updated"] = updated_datetime
         # Only include data_type for `UINT16` categories that stay 16-bit (near-infrared imagery and intensity),
         # other `UINT16` sources are rescaled to 8-bit (WEBP)
         if self.data_type == DataType.UINT16 and context.category in UINT16_CATEGORIES:
@@ -112,13 +104,9 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         Returns:
             The ImageryCollection loaded from the file.
         """
-        file_content = read(path)
-        stac_from_file = json.loads(file_content.decode("UTF-8"))
-        collection = cls.__new__(cls)
-        collection.stac = stac_from_file
-        collection.published_location = os.path.dirname(path)
+        collection = super().from_file(path)
         if load_capture_area:
-            capture_area_path = os.path.join(collection.published_location, CAPTURE_AREA_FILE_NAME)
+            capture_area_path = os.path.join(os.path.dirname(path), CAPTURE_AREA_FILE_NAME)
             # Some published datasets may not have a capture-area.geojson file (TDE-988)
             if exists(capture_area_path):
                 collection.capture_area = json.loads(read(capture_area_path))
