@@ -7,13 +7,12 @@ import pytest
 from geoprocessor_pointcloud.collection_from_items import main
 from geoprocessor_pointcloud.create_collection import (
     CollectionSettings,
-    NoItemsError,
     create_collection_from_items,
     create_pointcloud_collection,
     make_summaries,
     make_title,
-    read_items,
 )
+from geoprocessor_stac.base_collection import NoItemsError, read_items
 from geoprocessor_stac.base_item import STACItem
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 
