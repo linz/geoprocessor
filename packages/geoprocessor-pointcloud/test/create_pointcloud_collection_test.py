@@ -145,6 +145,7 @@ def test_read_items_keeps_only_the_items_of_the_collection(tmp_path: Path) -> No
     write_json(tmp_path / "other.json", make_item("other", 1, {}, collection_id="OTHER"))
     write_json(tmp_path / "collection.json", {"type": "Collection", "id": "01HQRJ"})
     write_json(tmp_path / "not-stac.json", {"type": "FeatureCollection"})
+    (tmp_path / "not-an-object.json").write_text("[]")
 
     items = read_items(str(tmp_path), "01HQRJ", concurrency=2)
 
