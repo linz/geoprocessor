@@ -7,7 +7,6 @@ The naming rules come from:
 
 from typing import Any, TypedDict
 
-from geoprocessor_common.datetimes import convert_utc_to_nz_datetime, parse_rfc_3339_datetime
 from geoprocessor_raster.stac.collection_context import CollectionContext
 from geoprocessor_raster.stac.constants import (
     ANCILLARY_AERIAL_PHOTOS,
@@ -28,7 +27,12 @@ from geoprocessor_raster.stac.constants import (
     SCANNED_AERIAL_PHOTOS,
     URBAN_AERIAL_PHOTOS,
 )
-from geoprocessor_stac.linz_wording import HUMAN_READABLE_REGIONS, LIFECYCLE_SUFFIXES
+from geoprocessor_stac.linz_wording import (
+    HUMAN_READABLE_REGIONS,
+    LIFECYCLE_SUFFIXES,
+    _capture_years,
+    _combine_with_region,
+)
 
 ANY_ORTHO_AERIAL_PHOTOS = {
     ANCILLARY_AERIAL_PHOTOS,
@@ -220,16 +224,6 @@ def make_description(stac: dict[str, Any], context: CollectionContext) -> str:
     )
 
 
-def _capture_years(stac: dict[str, Any], used_for: str) -> tuple[int, int]:
-    """Get the start and end year of the Collection, in New Zealand time."""
-    temporal_extent = stac.get("extent", {}).get("temporal", {}).get("interval")
-    if not temporal_extent:
-        raise ValueError(f"temporal extent must be set before capturing years for {used_for}")
-    start_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][0])).year
-    end_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][1])).year
-    return start_year, end_year
-
-
 def _combine_with_event(term: str | None, event_name: str | None) -> str | None:
     """Combine a location/description term with an event name, without repeating an overlapping term."""
     if not event_name:
@@ -241,15 +235,6 @@ def _combine_with_event(term: str | None, event_name: str | None) -> str | None:
     if event_name.lower() in term.lower():
         return term
     return f"{term} {event_name}"
-
-
-def _combine_with_region(region: str, term: str | None) -> str:
-    """Combine a region with a location term, avoiding repeated region text."""
-    if not term:
-        return region
-    if region.lower() in term.lower():
-        return term
-    return f"{region} - {term}"
 
 
 def _get_imagery_description_components(stac: dict[str, Any]) -> list[str | None]:
