@@ -54,27 +54,24 @@ class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-at
     ) -> None:
         if not context.collection_id:
             context.collection_id = str(ulid.ULID())
-        super().__init__(context.collection_id, created_datetime)
-
-        self.gsd = context.gsd
-        self.domain = context.domain
-        self.data_type = context.data_type
-        self.add_title_suffix = context.add_title_suffix
-
-        self.stac.pop("created")
-        self.stac.pop("updated")
-        self.stac.update(
-            {
+        super().__init__(
+            context.collection_id,
+            created_datetime,
+            updated_datetime,
+            fields={
                 "linz:lifecycle": context.lifecycle,
                 "linz:geospatial_category": context.category,
                 "linz:region": context.region,
                 "linz:security_classification": "unclassified",
                 "linz:slug": context.linz_slug,
                 "gsd": float(context.gsd),
-                "created": created_datetime,
-                "updated": updated_datetime,
-            }
+            },
         )
+
+        self.gsd = context.gsd
+        self.domain = context.domain
+        self.data_type = context.data_type
+        self.add_title_suffix = context.add_title_suffix
 
         # Only include data_type for `UINT16` categories that stay 16-bit (near-infrared imagery and intensity),
         # other `UINT16` sources are rescaled to 8-bit (WEBP)
