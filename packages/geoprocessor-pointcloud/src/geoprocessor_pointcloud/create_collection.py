@@ -5,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
-from geoprocessor_common.datetimes import convert_utc_to_nz_datetime, parse_rfc_3339_datetime
 from geoprocessor_common.files.fs import list_file_names, read
 from geoprocessor_pointcloud.classification import get_classification_classes
 from geoprocessor_stac.base_collection import (
@@ -14,7 +13,12 @@ from geoprocessor_stac.base_collection import (
     load_collection_for_resupply,
     merge_items_for_resupply,
 )
-from geoprocessor_stac.linz_wording import HUMAN_READABLE_REGIONS, LIFECYCLE_SUFFIXES
+from geoprocessor_stac.linz_wording import (
+    HUMAN_READABLE_REGIONS,
+    LIFECYCLE_SUFFIXES,
+    _capture_years,
+    _combine_with_region,
+)
 from geoprocessor_stac.provider import Provider, ProviderRole, merge_provider_roles
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from linz_logger import get_log
@@ -56,12 +60,10 @@ class CollectionSettings:  # pylint: disable=too-many-instance-attributes
         return merge_provider_roles(providers)
 
 
-def _capture_years(stac: dict[str, Any]) -> str:
+def _format_capture_years(stac: dict[str, Any], used_for: str) -> str:
     """The capture years in New Zealand time, e.g. "2024" or "2023-2024"."""
-    start, end = (
-        convert_utc_to_nz_datetime(parse_rfc_3339_datetime(date)).year for date in stac["extent"]["temporal"]["interval"][0]
-    )
-    return str(start) if start == end else f"{start}-{end}"
+    start_year, end_year = _capture_years(stac, used_for)
+    return str(start_year) if start_year == end_year else f"{start_year}-{end_year}"
 
 
 def make_title(stac: dict[str, Any], add_title_suffix: bool = True) -> str:
@@ -82,15 +84,9 @@ def make_title(stac: dict[str, Any], add_title_suffix: bool = True) -> str:
         >>> make_title(stac)
         'Wellington LiDAR Point Cloud (2024) - Draft'
     """
-    region = HUMAN_READABLE_REGIONS[stac["linz:region"]]
-    if geographic_description := stac.get("linz:geographic_description"):
-        region = (
-            geographic_description
-            if region.lower() in geographic_description.lower()
-            else f"{region} - {geographic_description}"
-        )
+    region = _combine_with_region(HUMAN_READABLE_REGIONS[stac["linz:region"]], stac.get("linz:geographic_description"))
     suffix = LIFECYCLE_SUFFIXES.get(stac["linz:lifecycle"]) if add_title_suffix else None
-    return " ".join(filter(None, [region, "LiDAR Point Cloud", f"({_capture_years(stac)})", suffix]))
+    return " ".join(filter(None, [region, "LiDAR Point Cloud", f"({_format_capture_years(stac, 'title')})", suffix]))
 
 
 def make_description(stac: dict[str, Any]) -> str:
@@ -109,7 +105,7 @@ def make_description(stac: dict[str, Any]) -> str:
         "LiDAR point cloud within the Hawke's Bay region captured in 2023-2024."
     """
     region = HUMAN_READABLE_REGIONS[stac["linz:region"]]
-    return f"LiDAR point cloud within the {region} region captured in {_capture_years(stac)}."
+    return f"LiDAR point cloud within the {region} region captured in {_format_capture_years(stac, 'description')}."
 
 
 def make_summaries(items: list[dict[str, Any]]) -> dict[str, Any]:
