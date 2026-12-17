@@ -143,3 +143,10 @@ def test_merge_items_for_resupply_replaces_items_with_the_same_id() -> None:
     supplied = [{"id": "b", "v": 2}, {"id": "c", "v": 2}]
 
     assert merge_items_for_resupply(published, supplied) == [{"id": "b", "v": 2}, {"id": "c", "v": 2}, {"id": "a", "v": 1}]
+
+
+def test_fields_go_before_created_and_updated() -> None:
+    collection = STACCollection("01HQ", NOW, "2025-01-01T00:00:00Z", fields={"linz:slug": "x", "gsd": 0.3})
+    keys = list(collection.stac)
+    assert keys.index("gsd") < keys.index("created") < keys.index("updated")
+    assert collection.stac["updated"] == "2025-01-01T00:00:00Z"

@@ -1,5 +1,6 @@
 import json
 import os
+from collections.abc import Mapping
 from typing import Any, Self
 
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string, parse_rfc_3339_datetime
@@ -25,7 +26,14 @@ class STACCollection:
     stac: dict[str, Any]
     published_location: str | None = None
 
-    def __init__(self, id_: str, current_datetime: str) -> None:
+    def __init__(
+        self,
+        id_: str,
+        created_datetime: str,
+        updated_datetime: str | None = None,
+        fields: Mapping[str, Any] | None = None,
+    ) -> None:
+        """`fields` (e.g. `linz:*`, `gsd`) go before `created` and `updated`, to keep a stable key order."""
         self.stac = {
             "type": "Collection",
             "stac_version": STAC_VERSION,
@@ -36,8 +44,9 @@ class STACCollection:
             "license": "CC-BY-4.0",
             "links": [Link(path=f"./{COLLECTION_FILE_NAME}", rel=Relation.SELF, media_type=StacMediaType.JSON).stac],
             "providers": [],
-            "created": current_datetime,
-            "updated": current_datetime,
+            **(fields or {}),
+            "created": created_datetime,
+            "updated": updated_datetime or created_datetime,
         }
 
     @classmethod
