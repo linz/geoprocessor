@@ -1,14 +1,15 @@
 {
   "type": "Collection",
   "stac_version": "1.0.0",
+  "stac_extensions": [],
   "id": "01HSNAPSHOTHILLSHADE00000000",
   "title": "New Zealand 8m DEM Hillshade",
   "description": "Hillshade generated from the New Zealand Contour-Derived 8m DEM using GDAL’s default hillshading parameters of 315˚ azimuth and 45˚ elevation angle.",
   "license": "CC-BY-4.0",
   "links": [
     {
-      "rel": "self",
       "href": "./collection.json",
+      "rel": "self",
       "type": "application/json"
     },
     {
@@ -33,14 +34,14 @@
       ]
     }
   ],
+  "created": "2024-01-01T00:00:00Z",
+  "updated": "2024-01-01T00:00:00Z",
   "linz:lifecycle": "completed",
   "linz:geospatial_category": "dem-hillshade",
   "linz:region": "new-zealand",
   "linz:security_classification": "unclassified",
   "linz:slug": "new-zealand",
   "gsd": 8.0,
-  "created": "2024-01-01T00:00:00Z",
-  "updated": "2024-01-01T00:00:00Z",
   "extent": {
     "spatial": {
       "bbox": [
