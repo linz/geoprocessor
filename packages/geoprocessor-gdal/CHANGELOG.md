@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.2](https://github.com/linz/geoprocessor/compare/geoprocessor-gdal-v1.2.1...geoprocessor-gdal-v1.2.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **standardising:** treat satellite mosaics labelled gray/undefined as RGB TDE-2319 ([#1782](https://github.com/linz/geoprocessor/issues/1782)) ([cbe0178](https://github.com/linz/geoprocessor/commit/cbe01789fcc59b216ebeed35edc827396bfe7b01))
+
+## [1.2.1](https://github.com/linz/geoprocessor/compare/geoprocessor-gdal-v1.2.0...geoprocessor-gdal-v1.2.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* relabel RGBNIR imagery with Gray/Undefined band labels TDE-2299 ([#1778](https://github.com/linz/geoprocessor/issues/1778)) ([0a64486](https://github.com/linz/geoprocessor/commit/0a64486864399953cebe4d849fd8c38ec3bf597b))
+
 ## [1.2.0](https://github.com/linz/geoprocessor/compare/geoprocessor-gdal-v1.1.0...geoprocessor-gdal-v1.2.0) (2026-12-02)
 
 

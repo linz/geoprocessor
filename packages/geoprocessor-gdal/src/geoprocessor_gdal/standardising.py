@@ -27,6 +27,7 @@ from geoprocessor_gdal.gdal.gdal_commands import (
 from geoprocessor_gdal.gdal.gdal_footprint import create_footprint
 from geoprocessor_gdal.gdal.gdal_helper import gdal_info, run_gdal
 from geoprocessor_gdal.gdal.gdal_presets import CompressionPreset
+from geoprocessor_gdal.gdal.gdalinfo import GdalInfoBand
 from geoprocessor_gdal.rescale_range import RescaleRange
 from geoprocessor_gdal.tiff.file_tiff import FileTiff, FileTiffType
 from geoprocessor_gdal.tile.tile_index import Bounds, get_bounds_from_name
@@ -188,13 +189,15 @@ def standardising(
 
         # Determine if VRT needs alpha
         vrt_add_alpha = check_vrt_alpha(source_files, config.gdal_preset)
-
-        # Force RGBNIR Band 4 colorInterpretation to NIR if mislabelled as Alpha
-        if (config.gdal_preset == "rgbnir_zstd") and (detect_mislabelled_rgbnir_bands(source_files)):
+        # Relabel RGBNIR band 4 from Alpha to NIR in the file itself, GDAL would otherwise use it as the mask
+        # when building the VRT and warping. Gray/Undefined satellite mosaics are relabelled in memory instead.
+        if config.gdal_preset == CompressionPreset.RGBNIR_ZSTD.value:
             for source_file in source_files:
                 if is_tiff(source_file):
-                    get_log().info("Relabelling RGBNIR Band 4 as NIR", path=source_file)
-                    run_gdal(get_relabel_colorinterp_command(), source_file, None)
+                    relabel_command = get_rgbnir_relabel_command(gdal_info(source_file)["bands"])
+                    if relabel_command:
+                        get_log().info("Relabelling RGBNIR bands", path=source_file, command=relabel_command)
+                        run_gdal(relabel_command, source_file, None)
 
         # Create base VRT file
         current_working_file = create_vrt(
@@ -280,15 +283,22 @@ def get_prj_tfw_sidecars(tiff: FileTiff, target_path: str) -> list[str]:
     return sidecars
 
 
-def detect_mislabelled_rgbnir_bands(source_files: list[str]) -> bool:
-    """Check if RGBNIR bands need color_interpretation relabelling."""
-    for file in source_files:
-        if is_tiff(file):
-            bands = gdal_info(file)["bands"]
-            # Check if the 4th band is labelled 'Alpha'
-            if bands[3].get("colorInterpretation", "") == "Alpha":
-                return True
-    return False
+def get_rgbnir_relabel_command(bands: list[GdalInfoBand]) -> list[str] | None:
+    """Get the `gdal_edit` command needed to fix a mislabelled RGBNIR TIFF, if any.
+
+    Args:
+        bands: the bands of the TIFF from `gdalinfo`
+
+    Returns:
+        the relabel command, or None if the bands don't need relabelling
+    """
+    labels = [band.get("colorInterpretation") for band in bands]
+    if len(labels) != 4:
+        return None
+    # Some RGBNIR files have band 4 (NIR) mislabelled as Alpha
+    if labels[3] == "Alpha":
+        return get_relabel_colorinterp_command()
+    return None
 
 
 def check_vrt_alpha(source_files: list[str], preset: str) -> bool:

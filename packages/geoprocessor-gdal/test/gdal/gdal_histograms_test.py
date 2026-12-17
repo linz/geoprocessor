@@ -194,6 +194,13 @@ def test_get_sample_command(subtests: SubTests) -> None:
         add_band(gdalinfo, "Gray")
         assert get_sample_command(gdalinfo, step=1, cache_mb=32)[-2:] == ["-b", "1"]
 
+    with subtests.test(msg="satellite mosaic labelled gray/undefined"):
+        gdalinfo = fake_gdalinfo()
+        gdalinfo["size"] = [100, 100]
+        for band in ["Gray", "Undefined", "Undefined", "Undefined"]:
+            add_band(gdalinfo, band)
+        assert get_sample_command(gdalinfo, step=1, cache_mb=32)[-6:] == ["-b", "1", "-b", "2", "-b", "3"]
+
 
 def test_get_histograms(subtests: SubTests) -> None:
     """A uint16 source is downloaded, sampled and counted at full resolution without its transparent and nodata pixels."""
