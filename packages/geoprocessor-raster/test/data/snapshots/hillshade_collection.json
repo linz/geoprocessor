@@ -1,7 +1,9 @@
 {
   "type": "Collection",
   "stac_version": "1.0.0",
-  "stac_extensions": [],
+  "stac_extensions": [
+    "https://stac-extensions.github.io/file/v2.0.0/schema.json"
+  ],
   "id": "01HSNAPSHOTHILLSHADE00000000",
   "title": "New Zealand 8m DEM Hillshade",
   "description": "Hillshade generated from the New Zealand Contour-Derived 8m DEM using GDAL’s default hillshading parameters of 315˚ azimuth and 45˚ elevation angle.",
