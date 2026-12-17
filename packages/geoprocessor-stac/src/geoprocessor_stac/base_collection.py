@@ -1,11 +1,12 @@
 import json
 import os
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Self
 
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string, parse_rfc_3339_datetime
 from geoprocessor_common.files.files_helper import ContentType
-from geoprocessor_common.files.fs import NoSuchFileError, exists, read, write
+from geoprocessor_common.files.fs import NoSuchFileError, exists, list_file_names, read, write
 from geoprocessor_stac.json_codec import dict_to_json_bytes
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.provider import Provider
@@ -221,3 +222,38 @@ def merge_items_for_resupply(
     """
     supplied_ids = {item["id"] for item in supplied_items}
     return supplied_items + [item for item in published_items if item["id"] not in supplied_ids]
+
+
+class NoItemsError(Exception):
+    pass
+
+
+def read_items(uri: str, collection_id: str, concurrency: int, recursive: bool = False) -> list[dict[str, Any]]:
+    """Read the STAC Items of a Collection from a folder (S3 or local).
+
+    Args:
+        uri: the folder that has the Items
+        collection_id: only Items of this Collection are read
+        concurrency: number of files to read at the same time
+        recursive: also read Items in subfolders of `uri`. Defaults to False.
+
+    Returns:
+        the Items, sorted by id so the Collection links are always in the same order
+    """
+    paths = [
+        os.path.join(uri, name)
+        for name in list_file_names(uri, suffix=".json", recursive=recursive)
+        if os.path.basename(name) != COLLECTION_FILE_NAME
+    ]
+    with ThreadPoolExecutor(max_workers=concurrency) as executor:
+        contents = list(executor.map(lambda path: json.loads(read(path)), paths))
+
+    items = []
+    for path, content in zip(paths, contents):
+        if not isinstance(content, dict) or content.get("type") != "Feature":
+            get_log().warn("skipping: not a STAC Item", file=path)
+        elif content.get("collection") != collection_id:
+            get_log().warn(f"skipping: {content.get('collection')} and {collection_id} do not match", file=path)
+        else:
+            items.append(content)
+    return sorted(items, key=lambda item: str(item["id"]))

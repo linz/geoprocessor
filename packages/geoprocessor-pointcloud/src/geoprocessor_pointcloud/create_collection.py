@@ -1,17 +1,16 @@
-import json
 import os
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
-from geoprocessor_common.files.fs import list_file_names, read
 from geoprocessor_pointcloud.classification import get_classification_classes
 from geoprocessor_stac.base_collection import (
     COLLECTION_FILE_NAME,
+    NoItemsError,
     STACCollection,
     load_collection_for_resupply,
     merge_items_for_resupply,
+    read_items,
 )
 from geoprocessor_stac.linz_wording import (
     HUMAN_READABLE_REGIONS,
@@ -26,10 +25,6 @@ from linz_logger import get_log
 POINT_CLOUD = "point-cloud"
 """`linz:geospatial_category` of point cloud datasets"""
 LIFECYCLES = ["under development", "preview", "ongoing", "completed", "deprecated"]
-
-
-class NoItemsError(Exception):
-    pass
 
 
 @dataclass(frozen=True)
@@ -166,8 +161,6 @@ def create_pointcloud_collection(
     else:
         if settings.delete_existing_items:
             get_log().warn("--delete-all-existing-items is ignored: it needs --odr-url, the published dataset to re-create")
-        collection = STACCollection(settings.collection_id, current_datetime)
-        collection.stac["linz:slug"] = settings.linz_slug
 
         collection = STACCollection(
             settings.collection_id,
@@ -210,32 +203,6 @@ def create_pointcloud_collection(
     collection.stac["title"] = make_title(collection.stac, settings.add_title_suffix)
     collection.stac["description"] = make_description(collection.stac)
     return collection
-
-
-def read_items(uri: str, collection_id: str, concurrency: int) -> list[dict[str, Any]]:
-    """Read the STAC Items of a Collection from a folder (S3 or local).
-
-    Args:
-        uri: the folder that has the Items
-        collection_id: only Items of this Collection are read
-        concurrency: number of files to read at the same time
-
-    Returns:
-        the Items, sorted by id so the Collection links are always in the same order
-    """
-    paths = [os.path.join(uri, name) for name in list_file_names(uri, suffix=".json") if name != COLLECTION_FILE_NAME]
-    with ThreadPoolExecutor(max_workers=concurrency) as executor:
-        contents = list(executor.map(lambda path: json.loads(read(path)), paths))
-
-    items = []
-    for path, content in zip(paths, contents):
-        if not isinstance(content, dict) or content.get("type") != "Feature":
-            get_log().warn("skipping: not a STAC Item", file=path)
-        elif content.get("collection") != collection_id:
-            get_log().warn(f"skipping: {content.get('collection')} and {collection_id} do not match", file=path)
-        else:
-            items.append(content)
-    return sorted(items, key=lambda item: str(item["id"]))
 
 
 def create_collection_from_items(
