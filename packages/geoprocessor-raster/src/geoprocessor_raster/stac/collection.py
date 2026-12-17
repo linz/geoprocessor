@@ -208,10 +208,7 @@ class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-at
         # Save `capture-area.geojson` as artifact for Argo UI
         write(os.path.join(artifact_target, CAPTURE_AREA_FILE_NAME), capture_area_content)
 
-        self.stac["stac_extensions"] = self.stac.get("stac_extensions", [])
-
-        if StacExtensions.file.value not in self.stac["stac_extensions"]:
-            self.stac["stac_extensions"].append(StacExtensions.file.value)
+        self.add_extension(StacExtensions.file.value)
 
     def add_capture_dates(self, source_directory: str) -> None:
         """Add the capture dates metadata file for the National 1m DEM dataset.
@@ -235,38 +232,6 @@ class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-at
             "file:size": len(capture_dates_content),
         }
         self.stac.setdefault("assets", {})["capture_dates"] = capture_dates
-
-    def add_item(self, item: dict[Any, Any]) -> None:
-        """Add an `Item` to the `links` of the `Collection`.
-        Update the spatial and temporal extent of the `Collection` based on the `Item` bounding box and datetime.
-
-        Args:
-            item: STAC Item to add
-        """
-        item_self_link = next((feat for feat in item["links"] if feat["rel"] == "self"), None)
-        if item_self_link:
-            self.stac["links"].append(
-                Link(
-                    path=item_self_link["href"],
-                    rel=Relation.ITEM,
-                    media_type=StacMediaType.GEOJSON,
-                    file_content=dict_to_json_bytes(item),
-                ).stac
-            )
-
-            self.update_temporal_extent(item["properties"]["start_datetime"], item["properties"]["end_datetime"])
-            self.update_spatial_extent(item["bbox"])
-
-    def add_providers(self, providers: list[Provider]) -> None:
-        """Add a list of Providers to the existing list of `providers` of the Collection.
-        The provider roles are sorted alphabetically.
-
-        Args:
-            providers: a list of `Provider` objects
-        """
-        for p in providers:
-            p["roles"] = sorted(p["roles"])
-            self.stac["providers"].append(p)
 
     @staticmethod
     def is_basemaps_link(link: dict[str, Any]) -> bool:
@@ -321,10 +286,7 @@ class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-at
         ]
         self.stac["links"] = links
 
-        self.stac["stac_extensions"] = self.stac.get("stac_extensions", [])
-
-        if StacExtensions.web_map_links.value not in self.stac["stac_extensions"]:
-            self.stac["stac_extensions"].append(StacExtensions.web_map_links.value)
+        self.add_extension(StacExtensions.web_map_links.value)
 
     def update_spatial_extent(self, item_bbox: list[float]) -> None:
         """Update (if needed) the Collection spatial extent from a bounding box.
@@ -344,88 +306,6 @@ class ImageryCollection(STACCollection):  # pylint: disable=too-many-instance-at
         max_y = max(bbox[1], bbox[3], item_bbox[1], item_bbox[3])
 
         self.update_extent(bbox=[min_x, min_y, max_x, max_y])
-
-    def update_temporal_extent(self, item_start_datetime: str, item_end_datetime: str) -> None:
-        """Update (if needed) the temporal extent of the collection.
-
-        Args:
-            item_start_datetime: start date of an item added to the Collection
-            item_end_datetime: end date of an item added to the Collection
-        """
-        if not self.stac.get("extent", {}).get("temporal", {}).get("interval"):
-            self.update_extent(interval=[item_start_datetime, item_end_datetime])
-            return
-
-        interval = self.stac["extent"]["temporal"]["interval"][0]
-
-        item_start = parse_rfc_3339_datetime(item_start_datetime)
-        item_end = parse_rfc_3339_datetime(item_end_datetime)
-
-        collection_datetimes = []
-        for date in interval:
-            collection_datetimes.append(parse_rfc_3339_datetime(date))
-
-        start_datetime = min(collection_datetimes[0], collection_datetimes[1], item_start)
-        end_datetime = max(collection_datetimes[0], collection_datetimes[1], item_end)
-
-        self.update_extent(
-            interval=[
-                format_rfc_3339_datetime_string(start_datetime),
-                format_rfc_3339_datetime_string(end_datetime),
-            ]
-        )
-
-    def update_extent(self, bbox: list[float] | None = None, interval: list[str] | None = None) -> None:
-        """Update an extent of the Collection whereas it's spatial or temporal.
-
-        Args:
-            bbox: bounding box. Defaults to None.
-            interval: datetime interval. Defaults to None.
-        """
-        if "extent" not in self.stac:
-            self.reset_extent()
-        if bbox:
-            self.stac["extent"]["spatial"]["bbox"] = [bbox]
-        if interval:
-            self.stac["extent"]["temporal"]["interval"] = [interval]
-
-    def reset_extent(self) -> None:
-        """Reset the spatial and temporal extents of the Collection."""
-        self.stac.setdefault("extent", {}).setdefault("spatial", {})["bbox"] = None
-        self.stac.setdefault("extent", {}).setdefault("temporal", {})["interval"] = None
-
-    def get_items_stac(self) -> list[dict[str, Any]]:
-        """Get the STAC Items content from the Collection links.
-
-        Returns:
-            a list of STAC Item contents
-        """
-        if not self.published_location:
-            get_log().info("Collection is not published: no STAC Item to load.")
-            return []
-        items_stac = []
-        for link in self.stac.get("links", []):
-            if link["rel"] != Relation.ITEM:
-                continue
-            item_path = os.path.join(self.published_location, os.path.basename(link["href"]))
-            if not exists(item_path):
-                get_log().error(f"STAC Item not found: {item_path}")
-                raise NoSuchFileError(item_path)
-            existing_item_stac = json.loads(read(item_path))
-            items_stac.append(existing_item_stac)
-        return items_stac
-
-    def reset_items(self) -> None:
-        """Reset the STAC Item links list in the Collection links."""
-        self.stac["links"] = [link for link in self.stac["links"] if link.get("rel") != "item"]
-
-    def write_to(self, destination: str) -> None:
-        """Write the Collection in JSON format to the specified `destination`.
-
-        Args:
-            destination: path of the destination
-        """
-        write(destination, dict_to_json_bytes(self.stac), content_type=ContentType.JSON.value)
 
     def remove_item_geometry_from_capture_area(self, item: dict[str, Any]) -> None:
         """Remove the geometry of an Item from the capture area of the Collection.
