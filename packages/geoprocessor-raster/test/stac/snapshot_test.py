@@ -87,8 +87,10 @@ def assert_matches_snapshots(snapshots: dict[str, dict[str, Any]]) -> None:
     for name, actual in actuals.items():
         snapshot_path = SNAPSHOT_DIR / f"{name}.json"
         assert snapshot_path.exists(), f"Missing snapshot {snapshot_path}. Run with UPDATE_SNAPSHOTS=1 to create it."
-        expected = json.loads(snapshot_path.read_text(encoding="utf-8"))
-        assert actual == expected, f"{name} does not match its snapshot"
+        # compare the text, not the dicts: dict equality ignores key order, and we want a stable key order
+        expected = snapshot_path.read_text(encoding="utf-8")
+        actual_text = json.dumps(actual, indent=2, ensure_ascii=False) + "\n"
+        assert actual_text == expected, f"{name} does not match its snapshot (content or key order)"
 
 
 def make_item(
