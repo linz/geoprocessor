@@ -24,7 +24,6 @@ from linz_logger import get_log
 
 POINT_CLOUD = "point-cloud"
 """`linz:geospatial_category` of point cloud datasets"""
-LIFECYCLES = ["under development", "preview", "ongoing", "completed", "deprecated"]
 
 
 @dataclass(kw_only=True)

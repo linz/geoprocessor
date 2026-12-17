@@ -29,6 +29,8 @@ HUMAN_READABLE_REGIONS = {
     "offshore-islands": "Offshore Islands",
 }
 
+LIFECYCLES = ["under development", "preview", "ongoing", "completed", "deprecated"]
+
 LIFECYCLE_SUFFIXES = {
     "preview": "- Preview",
     "ongoing": "- Draft",
