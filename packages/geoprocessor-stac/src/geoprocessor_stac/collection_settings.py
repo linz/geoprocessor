@@ -4,7 +4,7 @@ from geoprocessor_stac.provider import Provider, ProviderRole, merge_provider_ro
 
 
 @dataclass(kw_only=True)
-class BaseCollectionSettings:
+class BaseCollectionSettings:  # pylint: disable=too-many-instance-attributes
     """What the user tells us about a dataset, shared by raster and point cloud Collections."""
 
     region: str
