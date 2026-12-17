@@ -218,7 +218,7 @@ def read_items(uri: str, collection_id: str, concurrency: int) -> list[dict[str,
 
     items = []
     for path, content in zip(paths, contents):
-        if content.get("type") != "Feature":
+        if not isinstance(content, dict) or content.get("type") != "Feature":
             get_log().warn("skipping: not a STAC Item", file=path)
         elif content.get("collection") != collection_id:
             get_log().warn(f"skipping: {content.get('collection')} and {collection_id} do not match", file=path)
