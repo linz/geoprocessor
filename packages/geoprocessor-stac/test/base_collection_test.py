@@ -4,7 +4,12 @@ import os
 import pytest
 from _pytest.capture import CaptureFixture
 from geoprocessor_common.files.fs import NoSuchFileError
-from geoprocessor_stac.base_collection import STACCollection, load_collection_for_resupply, merge_items_for_resupply
+from geoprocessor_stac.base_collection import (
+    STACCollection,
+    load_collection_for_resupply,
+    merge_items_for_resupply,
+    warn_if_delete_existing_items_is_ignored,
+)
 from geoprocessor_stac.base_item import STACItem
 from geoprocessor_stac.provider import ProviderRole
 from geoprocessor_stac.util.stac_extensions import StacExtensions
@@ -163,3 +168,12 @@ def test_load_collection_for_resupply_warns_on_slug_mismatch(tmp_path: str, caps
 
     assert loaded.stac["linz:slug"] == "published-slug"
     assert "Collection LINZ slug mismatch" in capsys.readouterr().out
+
+
+def test_warn_if_delete_existing_items_is_ignored(capsys: CaptureFixture[str]) -> None:
+    warn_if_delete_existing_items_is_ignored(True, None)
+    assert "--delete-all-existing-items is ignored" in capsys.readouterr().out
+
+    warn_if_delete_existing_items_is_ignored(True, "s3://nz-imagery/wellington/dataset/")
+    warn_if_delete_existing_items_is_ignored(False, None)
+    assert "--delete-all-existing-items is ignored" not in capsys.readouterr().out
