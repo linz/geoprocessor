@@ -11,6 +11,7 @@ from geoprocessor_stac.base_collection import (
     load_collection_for_resupply,
     merge_items_for_resupply,
     read_items,
+    warn_if_delete_existing_items_is_ignored,
 )
 from geoprocessor_stac.collection_settings import BaseCollectionSettings
 from geoprocessor_stac.linz_wording import (
@@ -138,8 +139,7 @@ def create_pointcloud_collection(
         collection.reset_extent()
         collection.stac["providers"] = []
     else:
-        if settings.delete_existing_items:
-            get_log().warn("--delete-all-existing-items is ignored: it needs --odr-url, the published dataset to re-create")
+        warn_if_delete_existing_items_is_ignored(settings.delete_existing_items, odr_url)
 
         collection = STACCollection(
             settings.collection_id,

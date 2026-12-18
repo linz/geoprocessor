@@ -17,7 +17,11 @@ from geoprocessor_raster.stac.item import (
     STACProcessingPackage,
 )
 from geoprocessor_raster.stac.title_description import make_description, make_title
-from geoprocessor_stac.base_collection import load_collection_for_resupply, merge_items_for_resupply
+from geoprocessor_stac.base_collection import (
+    load_collection_for_resupply,
+    merge_items_for_resupply,
+    warn_if_delete_existing_items_is_ignored,
+)
 from geoprocessor_stac.base_item import create_processing, get_commit_url
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.util.media_type import StacMediaType
@@ -76,6 +80,7 @@ def create_collection(
         collection.reset_extent()
 
     else:
+        warn_if_delete_existing_items_is_ignored(collection_context.delete_existing_items, odr_url)
         collection = ImageryCollection(
             context=collection_context,
             created_datetime=current_datetime,

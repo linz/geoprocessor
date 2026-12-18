@@ -217,6 +217,12 @@ def load_collection_for_resupply(
     return collection
 
 
+def warn_if_delete_existing_items_is_ignored(delete_existing_items: bool, odr_url: str | None) -> None:
+    """Deleting the existing Items only applies to a re-supply, so warn when it is asked for without one."""
+    if delete_existing_items and not odr_url:
+        get_log().warn("--delete-all-existing-items is ignored: it needs --odr-url, the published dataset to re-create")
+
+
 def merge_items_for_resupply(
     published_items: list[dict[str, Any]], supplied_items: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
