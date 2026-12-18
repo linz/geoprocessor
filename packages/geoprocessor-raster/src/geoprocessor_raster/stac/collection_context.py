@@ -9,7 +9,7 @@ from geoprocessor_stac.collection_settings import BaseCollectionSettings
 class CollectionContext(BaseCollectionSettings):  # pylint: disable=too-many-instance-attributes
     """Contextual data and options used to create or update a raster STAC Collection.
 
-    The fields shared with point cloud (region, lifecycle, linz_slug, producers, licensors,
+    The fields shared with point cloud (collection_id, region, lifecycle, linz_slug, producers, licensors,
     geographic_description, add_title_suffix, delete_existing_items) and `providers` come from
     `BaseCollectionSettings`.
     """
@@ -18,7 +18,6 @@ class CollectionContext(BaseCollectionSettings):  # pylint: disable=too-many-ins
     domain: str
     gsd: Decimal
     data_type: DataType
-    collection_id: str | None = None
     event_name: str | None = None
     historic_survey_number: str | None = None
     keep_description: bool = False

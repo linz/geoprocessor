@@ -725,6 +725,7 @@ def test_data_type_uint16_included_in_stac(subtests: SubTests) -> None:
                 data_type=DataType.UINT16,
                 lifecycle="completed",
                 linz_slug=fake_linz_slug(),
+                collection_id="a-random-collection-id",
             )
             collection = ImageryCollection(context, any_epoch_datetime_string(), any_epoch_datetime_string())
 
@@ -747,6 +748,7 @@ def test_data_type_omitted_from_stac(subtests: SubTests) -> None:
                 data_type=data_type,
                 lifecycle="completed",
                 linz_slug=fake_linz_slug(),
+                collection_id="a-random-collection-id",
             )
             collection = ImageryCollection(context, any_epoch_datetime_string(), any_epoch_datetime_string())
 
