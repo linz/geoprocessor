@@ -1,6 +1,7 @@
 from geoprocessor_common.cli.cli_helper import coalesce_multi_single, str_to_bool, str_to_positive_int
 from geoprocessor_common.cli.common_args import CommonArgumentParser
-from geoprocessor_pointcloud.create_collection import CollectionSettings, create_collection_from_items
+from geoprocessor_pointcloud.stac.collection_context import CollectionSettings
+from geoprocessor_pointcloud.stac.create_collection_from_items import create_collection_from_items
 from geoprocessor_stac.cli import add_collection_arguments
 
 
