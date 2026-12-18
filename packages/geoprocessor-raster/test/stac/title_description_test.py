@@ -525,9 +525,7 @@ def test_set_title_set_description(
     subtests: SubTests,
 ) -> None:
     collection = ImageryCollection(context, any_epoch_datetime_string(), any_epoch_datetime_string())
-    collection.stac.setdefault("extent", {}).setdefault("temporal", {})["interval"] = [
-        ["2022-12-31T11:00:00Z", "2023-12-30T11:00:00Z"]
-    ]
+    collection.update_extent(interval=["2022-12-31T11:00:00Z", "2023-12-30T11:00:00Z"])
 
     with subtests.test(msg="title"):
         collection.stac["title"] = make_title(collection.stac, context)
@@ -541,9 +539,7 @@ def test_set_title_set_description_long_date(fake_collection_context: Collection
     fake_collection_context.category = "rural-aerial-photos"
     fake_collection_context.historic_survey_number = None
     collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
-    collection.stac.setdefault("extent", {}).setdefault("temporal", {})["interval"] = [
-        ["2022-12-31T11:00:00Z", "2024-12-30T11:00:00Z"]
-    ]
+    collection.update_extent(interval=["2022-12-31T11:00:00Z", "2024-12-30T11:00:00Z"])
 
     with subtests.test(msg="title"):
         collection.stac["title"] = make_title(collection.stac, fake_collection_context)
@@ -560,9 +556,7 @@ def test_get_title_historic_imagery_with_missing_number(fake_collection_context:
     fake_collection_context.category = "scanned-aerial-photos"
     fake_collection_context.historic_survey_number = None
     collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
-    collection.stac.setdefault("extent", {}).setdefault("temporal", {})["interval"] = [
-        ["2022-12-31T11:00:00Z", "2023-12-30T11:00:00Z"]
-    ]
+    collection.update_extent(interval=["2022-12-31T11:00:00Z", "2023-12-30T11:00:00Z"])
     with pytest.raises(MissingMetadataError) as excinfo:
         collection.stac["title"] = make_title(collection.stac, fake_collection_context)
 

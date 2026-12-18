@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Any, cast
+from typing import Any
 
 from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import get_file_name_from_path
@@ -10,12 +10,7 @@ from geoprocessor_raster.stac.capture_area import get_capture_area_description
 from geoprocessor_raster.stac.collection import ImageryCollection
 from geoprocessor_raster.stac.collection_context import CollectionContext
 from geoprocessor_raster.stac.constants import BASEMAPS_CATEGORIES
-from geoprocessor_raster.stac.item import (
-    ImageryItem,
-    STACAsset,
-    STACProcessing,
-    STACProcessingPackage,
-)
+from geoprocessor_raster.stac.item import ImageryItem, STACAsset, STACProcessingPackage
 from geoprocessor_raster.stac.title_description import make_description, make_title
 from geoprocessor_stac.base_collection import (
     load_collection_for_resupply,
@@ -215,10 +210,7 @@ def create_or_load_base_item(
         get_log().debug("checksum_not_supplied", path=asset_path)
         file_content_checksum = fs.multihash(asset_path)
 
-    stac_processing = cast(
-        STACProcessing,
-        create_processing(processing_package.to_stac_software(get_commit_url()), current_datetime),
-    )
+    stac_processing = create_processing(processing_package.to_stac_software(get_commit_url()), current_datetime)
 
     if odr_url:
         try:
