@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from geoprocessor_common.files import fs
 from geoprocessor_pdal.pdal_stats import PointCloudStats
-from geoprocessor_pointcloud.create_item import create_item_from_copc
+from geoprocessor_pointcloud.stac.item import create_item_from_copc
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 
 NOW = "2026-12-09T00:00:00Z"
