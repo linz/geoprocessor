@@ -1,12 +1,28 @@
 from importlib.metadata import version
+from typing import TypedDict
 
 from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_pdal.pdal_stats import PointCloudStats
-from geoprocessor_pointcloud.classification import get_classification_classes
-from geoprocessor_stac.base_item import STACItem, create_asset, create_processing
+from geoprocessor_pointcloud.classification import ClassificationClass, get_classification_classes
+from geoprocessor_stac.asset import AssetDict
+from geoprocessor_stac.base_item import (
+    STACItem,
+    STACProcessingSoftwarePdal,
+    create_asset,
+    create_processing,
+    get_commit_url,
+)
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from linz_logger import get_log
+
+_ClassificationFields = TypedDict("_ClassificationFields", {"classification:classes": list[ClassificationClass]}, total=False)
+
+
+class PointCloudAssetDict(
+    AssetDict, _ClassificationFields
+):  # pylint: disable=inherit-non-class,duplicate-bases  # pylint does not see a TypedDict(...) call as a class
+    """A COPC asset, with the point classes it contains (https://github.com/stac-extensions/classification)."""
 
 
 # pylint: disable=too-many-arguments
@@ -48,14 +64,19 @@ def create_item_from_copc(
     item = STACItem(tile_name, current_datetime)
     asset = create_asset(asset_path, ContentType.COPC.value, checksum, current_datetime, roles=["data"])
     if stats.classification_counts:  # `classification:classes` needs at least one class
-        asset["classification:classes"] = get_classification_classes(stats.classification_counts)
+        classified_asset: PointCloudAssetDict = {
+            **asset,
+            "classification:classes": get_classification_classes(stats.classification_counts),
+        }
+        asset = classified_asset
         item.add_extension(StacExtensions.classification.value)
     item.add_asset("data", asset)
-    item.update_processing(
-        create_processing(
-            {"pdal": pdal_version, "geoprocessor-pointcloud": version("geoprocessor-pointcloud")}, current_datetime
-        )
-    )
+    software: STACProcessingSoftwarePdal = {
+        "pdal": pdal_version,
+        "geoprocessor-pointcloud": version("geoprocessor-pointcloud"),
+        "linz/geoprocessor": get_commit_url(),
+    }
+    item.update_processing(create_processing(software, current_datetime))
     item.update_properties({"pc:count": stats.count, "pc:type": "lidar", "pc:schemas": stats.schema})
     if stats.density is not None:
         item.update_properties({"pc:density": stats.density})

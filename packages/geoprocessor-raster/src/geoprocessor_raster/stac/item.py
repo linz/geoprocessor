@@ -4,26 +4,10 @@ from dataclasses import dataclass
 from typing import TypedDict
 
 from geoprocessor_common.files.fs import read
-from geoprocessor_stac.base_item import STACItem
+from geoprocessor_stac.base_item import STACItem, STACProcessing, STACProcessingSoftware
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 
 STACAsset = TypedDict("STACAsset", {"href": str, "file:checksum": str, "created": str, "updated": str})
-
-STACProcessingSoftwareGdal = TypedDict(
-    "STACProcessingSoftwareGdal", {"gdal": str, "geoprocessor-raster": str, "linz/geoprocessor": str}
-)
-"""STAC Processing extension LINZ specific fields for a raster asset produced by GDAL"""
-
-STACProcessingSoftwarePdal = TypedDict(
-    "STACProcessingSoftwarePdal", {"pdal": str, "geoprocessor-pointcloud": str, "linz/geoprocessor": str}
-)
-"""STAC Processing extension LINZ specific fields for a point cloud asset produced by PDAL"""
-
-type STACProcessingSoftware = STACProcessingSoftwareGdal | STACProcessingSoftwarePdal
-"""An Item names the one software that produced its asset, so these are alternatives rather than
-optional fields: a raster Item carries `gdal` and a point cloud Item carries `pdal`, never both
-and never neither.
-"""
 
 
 @dataclass(frozen=True)
@@ -40,24 +24,20 @@ class STACProcessingPackage(ABC):
         """The `processing:software` fields, with `commit_url` as the `linz/geoprocessor` version."""
 
 
-STACProcessing = TypedDict(
-    "STACProcessing",
-    {
-        "processing:datetime": str,
-        "processing:software": STACProcessingSoftware,
-        "processing:version": str,
-    },
-)
-"""Some of the STAC processing extension fields are not declared in this TypedDict 
-(https://github.com/stac-extensions/processing?tab=readme-ov-file#fields)
-"""
-
-
 class ImageryItem(STACItem):
     def __init__(self, id_: str, stac_asset: STACAsset, stac_processing: STACProcessing) -> None:
         super().__init__(id_, stac_asset["created"])
         self.stac["properties"]["updated"] = stac_asset["updated"]
-        self.add_asset("visual", {**stac_asset, "type": "image/tiff; application=geotiff; profile=cloud-optimized"})
+        self.add_asset(
+            "visual",
+            {
+                "href": stac_asset["href"],
+                "file:checksum": stac_asset["file:checksum"],
+                "created": stac_asset["created"],
+                "updated": stac_asset["updated"],
+                "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+            },
+        )
         self.update_processing(stac_processing)
 
     @classmethod

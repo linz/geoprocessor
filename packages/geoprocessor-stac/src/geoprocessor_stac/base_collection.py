@@ -1,14 +1,15 @@
 import json
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Self, TypeVar
+from typing import Any, NotRequired, Self, TypeVar, TypedDict
 
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string, parse_rfc_3339_datetime
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_common.files.fs import NoSuchFileError, exists, list_file_names, read, write
+from geoprocessor_stac.asset import AssetDict
 from geoprocessor_stac.json_codec import dict_to_json_bytes
-from geoprocessor_stac.link import Link, Relation
+from geoprocessor_stac.link import Link, LinkDict, Relation
 from geoprocessor_stac.provider import Provider
 from geoprocessor_stac.util.STAC_VERSION import STAC_VERSION
 from geoprocessor_stac.util.media_type import StacMediaType
@@ -18,13 +19,71 @@ from linz_logger import get_log
 COLLECTION_FILE_NAME = "collection.json"
 
 
+class SpatialExtentDict(TypedDict):
+    bbox: list[Sequence[float]] | None
+
+
+class TemporalExtentDict(TypedDict):
+    interval: list[list[str]] | None
+
+
+class ExtentDict(TypedDict):
+    """The Collection extent. Empty (`None`) until the Items set it, see `STACCollection.reset_extent()`."""
+
+    spatial: SpatialExtentDict
+    temporal: TemporalExtentDict
+
+
+LinzCollectionFields = TypedDict(
+    "LinzCollectionFields",
+    {
+        "linz:lifecycle": str,
+        "linz:geospatial_category": str,
+        "linz:region": str,
+        "linz:security_classification": str,
+        "linz:slug": str,
+        "linz:geographic_description": str,
+    },
+    total=False,
+)
+"""The `linz:*` fields the Collections of every product (raster and point cloud) have
+(https://github.com/stac-extensions/linz)."""
+
+
+class _CollectionHeadDict(TypedDict):
+    """The Collection fields that come before the `linz:*` ones. `extent` and `assets` are added later, at the end."""
+
+    type: str
+    stac_version: str
+    stac_extensions: list[str]
+    id: str
+    title: str
+    description: str
+    license: str
+    links: list[LinkDict]
+    providers: list[Provider]
+    extent: NotRequired[ExtentDict]
+    assets: NotRequired[dict[str, AssetDict]]
+
+
+class CollectionDict(
+    _CollectionHeadDict, LinzCollectionFields
+):  # pylint: disable=inherit-non-class  # pylint does not see a TypedDict(...) call as a class
+    """A STAC Collection (https://github.com/radiantearth/stac-spec/blob/v1.0.0/collection-spec/collection-spec.md),
+    with the `linz:*` fields. A product adds its own fields, e.g. `gsd` for raster or `summaries` for point cloud.
+    """
+
+    created: str
+    updated: str
+
+
 class STACCollection:
     """A generic STAC Collection (https://github.com/radiantearth/stac-spec/blob/v1.0.0/collection-spec/collection-spec.md).
 
     Product packages (e.g. geoprocessor-pointcloud) add their own title, description and `linz:*` fields.
     """
 
-    stac: dict[str, Any]
+    stac: CollectionDict
     published_location: str | None = None
 
     def __init__(
@@ -32,10 +91,11 @@ class STACCollection:
         id_: str,
         created_datetime: str,
         updated_datetime: str | None = None,
-        fields: Mapping[str, Any] | None = None,
+        fields: LinzCollectionFields | None = None,
     ) -> None:
-        """`fields` (e.g. `linz:*`, `gsd`) go before `created` and `updated`, to keep a stable key order."""
-        self.stac = {
+        """`fields` (`linz:*`, and a product's own, e.g. `gsd`) go before `created` and `updated`,
+        to keep a stable key order."""
+        head: _CollectionHeadDict = {
             "type": "Collection",
             "stac_version": STAC_VERSION,
             "stac_extensions": [],
@@ -45,6 +105,9 @@ class STACCollection:
             "license": "CC-BY-4.0",
             "links": [Link(path=f"./{COLLECTION_FILE_NAME}", rel=Relation.SELF, media_type=StacMediaType.JSON).stac],
             "providers": [],
+        }
+        self.stac = {
+            **head,
             **(fields or {}),
             "created": created_datetime,
             "updated": updated_datetime or created_datetime,
@@ -77,7 +140,7 @@ class STACCollection:
             provider["roles"] = sorted(provider["roles"])
             self.stac["providers"].append(provider)
 
-    def add_item(self, item: dict[str, Any]) -> None:
+    def add_item(self, item: Mapping[str, Any]) -> None:
         """Link an Item to the Collection, and grow the Collection extent to include it.
 
         The link has the Item's `file:checksum`, so the file extension is added.
@@ -101,9 +164,9 @@ class STACCollection:
         self.update_temporal_extent(item["properties"]["start_datetime"], item["properties"]["end_datetime"])
         self.update_spatial_extent(item["bbox"])
 
-    def update_spatial_extent(self, item_bbox: list[float]) -> None:
+    def update_spatial_extent(self, item_bbox: Sequence[float]) -> None:
         """Grow the spatial extent to include an Item bounding box. Copes with corners given in either order."""
-        bbox = self.stac.get("extent", {}).get("spatial", {}).get("bbox")
+        bbox = extent["spatial"]["bbox"] if (extent := self.stac.get("extent")) else None
         if not bbox:
             self.update_extent(bbox=item_bbox)
             return
@@ -124,7 +187,7 @@ class STACCollection:
             item_start_datetime: the Item `start_datetime`
             item_end_datetime: the Item `end_datetime`
         """
-        interval = self.stac.get("extent", {}).get("temporal", {}).get("interval")
+        interval = extent["temporal"]["interval"] if (extent := self.stac.get("extent")) else None
         if not interval:
             self.update_extent(interval=[item_start_datetime, item_end_datetime])
             return
@@ -132,7 +195,7 @@ class STACCollection:
         end = max(parse_rfc_3339_datetime(interval[0][1]), parse_rfc_3339_datetime(item_end_datetime))
         self.update_extent(interval=[format_rfc_3339_datetime_string(start), format_rfc_3339_datetime_string(end)])
 
-    def update_extent(self, bbox: list[float] | None = None, interval: list[str] | None = None) -> None:
+    def update_extent(self, bbox: Sequence[float] | None = None, interval: list[str] | None = None) -> None:
         """Set the spatial and/or temporal extent."""
         if "extent" not in self.stac:
             self.reset_extent()

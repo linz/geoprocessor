@@ -1,7 +1,7 @@
 import json
 import os
 from decimal import Decimal
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 
 import ulid
 from geoprocessor_common.data_type import DataType
@@ -19,8 +19,10 @@ from geoprocessor_raster.stac.constants import (
     NEAR_INFRARED_AERIAL_PHOTOS,
     NEAR_INFRARED_SATELLITE_IMAGERY,
 )
-from geoprocessor_stac.base_collection import STACCollection
+from geoprocessor_stac.asset import AssetDict
+from geoprocessor_stac.base_collection import CollectionDict, LinzCollectionFields, STACCollection
 from geoprocessor_stac.json_codec import dict_to_json_bytes
+from geoprocessor_stac.link import LinkDict
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from linz_logger import get_log
 from shapely import to_geojson
@@ -38,7 +40,38 @@ CAPTURE_DATES_FILE_NAME = "capture-dates.geojson"
 WARN_NO_PUBLISHED_CAPTURE_AREA = "no_published_capture_area"
 
 
+class ImageryCollectionFields(
+    LinzCollectionFields, total=False
+):  # pylint: disable=inherit-non-class  # pylint does not see a TypedDict(...) call as a class
+    """The fields an ImageryCollection gives `STACCollection`, to go before `created` and `updated`."""
+
+    gsd: float
+
+
+_ImageryLinzFields = TypedDict("_ImageryLinzFields", {"linz:event_name": str, "linz:historic_survey_number": str}, total=False)
+
+
+class ImageryCollectionDict(
+    CollectionDict, _ImageryLinzFields
+):  # pylint: disable=inherit-non-class  # pylint does not see a TypedDict(...) call as a class
+    """A raster Collection: the shared Collection fields, with `gsd`, the 16-bit `data_type` and the
+    `linz:*` fields only raster has."""
+
+    gsd: float
+    data_type: NotRequired[str]
+
+
+_WmtsFields = TypedDict("_WmtsFields", {"wmts:layer": str, "wmts:encoding": str})
+
+
+class WmtsLinkDict(
+    LinkDict, _WmtsFields
+):  # pylint: disable=inherit-non-class,duplicate-bases  # pylint does not see a TypedDict(...) call as a class
+    """A Basemaps WMTS link (https://github.com/stac-extensions/web-map-links)."""
+
+
 class ImageryCollection(STACCollection):
+    stac: ImageryCollectionDict
     gsd: Decimal
     capture_area: dict[str, Any] | None = None
     publish_capture_area = True
@@ -51,19 +84,15 @@ class ImageryCollection(STACCollection):
     ) -> None:
         if not context.collection_id:
             context.collection_id = str(ulid.ULID())
-        super().__init__(
-            context.collection_id,
-            created_datetime,
-            updated_datetime,
-            fields={
-                "linz:lifecycle": context.lifecycle,
-                "linz:geospatial_category": context.category,
-                "linz:region": context.region,
-                "linz:security_classification": "unclassified",
-                "linz:slug": context.linz_slug,
-                "gsd": float(context.gsd),
-            },
-        )
+        fields: ImageryCollectionFields = {
+            "linz:lifecycle": context.lifecycle,
+            "linz:geospatial_category": context.category,
+            "linz:region": context.region,
+            "linz:security_classification": "unclassified",
+            "linz:slug": context.linz_slug,
+            "gsd": float(context.gsd),
+        }
+        super().__init__(context.collection_id, created_datetime, updated_datetime, fields=fields)
 
         self.gsd = context.gsd
 
@@ -174,7 +203,7 @@ class ImageryCollection(STACCollection):
         capture_area_document = generate_capture_area(polygons, self.gsd)
         capture_area_content: bytes = dict_to_json_bytes(capture_area_document)
         file_checksum = checksum.multihash_as_hex(capture_area_content)
-        capture_area = {
+        capture_area: AssetDict = {
             "href": f"./{CAPTURE_AREA_FILE_NAME}",
             "title": "Capture area",
             "description": description,
@@ -207,7 +236,7 @@ class ImageryCollection(STACCollection):
 
         capture_dates_content = read(os.path.join(source_directory, CAPTURE_DATES_FILE_NAME))
         file_checksum = checksum.multihash_as_hex(capture_dates_content)
-        capture_dates = {
+        capture_dates: AssetDict = {
             "href": f"./{CAPTURE_DATES_FILE_NAME}",
             "title": "Capture dates",
             "description": "Boundaries of individual surveys or flight runs that make up the overall collection with "
@@ -221,7 +250,7 @@ class ImageryCollection(STACCollection):
         self.stac.setdefault("assets", {})["capture_dates"] = capture_dates
 
     @staticmethod
-    def is_basemaps_link(link: dict[str, Any]) -> bool:
+    def is_basemaps_link(link: LinkDict) -> bool:
         """Return True if the link is one that add_basemaps_links() creates."""
         rel = link.get("rel")
         href = link.get("href", "")
@@ -241,19 +270,7 @@ class ImageryCollection(STACCollection):
             if link.get("rel") in ("root", "self"):
                 insert_at = index + 1
 
-        links[insert_at:insert_at] = [
-            {
-                "rel": "related",
-                "href": f"{BASEMAPS_LINK_URL}/{layer}",
-                "type": "text/html",
-                "title": "View in LINZ Basemaps",
-            },
-            {
-                "rel": "xyz",
-                "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/{{z}}/{{x}}/{{y}}.webp?api={BASEMAPS_API_KEY}",
-                "type": "image/webp",
-                "title": "Basemaps XYZ (WebMercatorQuad)",
-            },
+        wmts_links: list[WmtsLinkDict] = [
             {
                 "rel": "wmts",
                 "type": "application/xml",
@@ -270,6 +287,21 @@ class ImageryCollection(STACCollection):
                 "wmts:encoding": "rest",
                 "title": "Basemaps WMTS (NZTM2000Quad)",
             },
+        ]
+        links[insert_at:insert_at] = [
+            {
+                "rel": "related",
+                "href": f"{BASEMAPS_LINK_URL}/{layer}",
+                "type": "text/html",
+                "title": "View in LINZ Basemaps",
+            },
+            {
+                "rel": "xyz",
+                "href": f"{BASEMAPS_TILES_URL}/{layer}/WebMercatorQuad/{{z}}/{{x}}/{{y}}.webp?api={BASEMAPS_API_KEY}",
+                "type": "image/webp",
+                "title": "Basemaps XYZ (WebMercatorQuad)",
+            },
+            *wmts_links,
         ]
         self.stac["links"] = links
 
