@@ -5,7 +5,8 @@ from typing import Callable
 
 from geoprocessor_common.files.checksum import multihash_as_hex
 from geoprocessor_common.geometry import BoundingBox, GeojsonPolygon
-from geoprocessor_raster.stac.item import STACAsset, STACProcessing, STACProcessingPackage, STACProcessingSoftwareGdal
+from geoprocessor_raster.stac.item import STACAsset, STACProcessingPackage
+from geoprocessor_stac.base_item import STACProcessing, STACProcessingSoftwareGdal
 from shapely.geometry import Polygon
 
 

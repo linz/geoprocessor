@@ -11,6 +11,7 @@ regenerate the snapshots and review the diff in git before committing:
 
 import json
 import os
+from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -67,7 +68,7 @@ def fixed_build_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIT_VERSION", "v0.0.0-snapshot")
 
 
-def assert_matches_snapshots(snapshots: dict[str, dict[str, Any]]) -> None:
+def assert_matches_snapshots(snapshots: Mapping[str, Mapping[str, Any]]) -> None:
     """Compare each STAC document with `test/data/snapshots/<name>.json`.
 
     When `UPDATE_SNAPSHOTS=1`, (re)write all the files instead, then skip the test: an update run
@@ -109,7 +110,8 @@ def make_item(
         odr_url=odr_url,
         asset_checksum=checksum,
     )
-    return item.stac
+    stac: dict[str, Any] = {**item.stac}
+    return stac
 
 
 def run_case(name: str, context: CollectionContext, tmp_path: Path, with_capture_area: bool = True) -> None:

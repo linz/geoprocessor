@@ -20,8 +20,9 @@ NOW = "2026-12-10T00:00:00Z"
 def make_item(id_: str, start: str, end: str, bbox: list[float]) -> dict[str, object]:
     item = STACItem(id_, NOW)
     item.update_datetime(start, end)
-    item.stac["bbox"] = bbox
-    return item.stac
+    stac: dict[str, object] = {**item.stac}
+    stac["bbox"] = bbox
+    return stac
 
 
 def test_new_collection_is_blank_with_a_self_link() -> None:
@@ -152,9 +153,9 @@ def test_merge_items_for_resupply_replaces_items_with_the_same_id() -> None:
 
 
 def test_fields_go_before_created_and_updated() -> None:
-    collection = STACCollection("01HQ", NOW, "2025-01-01T00:00:00Z", fields={"linz:slug": "x", "gsd": 0.3})
+    collection = STACCollection("01HQ", NOW, "2025-01-01T00:00:00Z", fields={"linz:slug": "x", "linz:region": "wellington"})
     keys = list(collection.stac)
-    assert keys.index("gsd") < keys.index("created") < keys.index("updated")
+    assert keys.index("linz:region") < keys.index("created") < keys.index("updated")
     assert collection.stac["updated"] == "2025-01-01T00:00:00Z"
 
 

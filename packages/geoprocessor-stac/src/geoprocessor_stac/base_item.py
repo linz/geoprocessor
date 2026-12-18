@@ -1,9 +1,10 @@
 import os
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 
 from geoprocessor_common.geometry import BoundingBox, GeojsonPolygon
-from geoprocessor_stac.link import Link, Relation
+from geoprocessor_stac.asset import AssetDict
+from geoprocessor_stac.link import Link, LinkDict, Relation
 from geoprocessor_stac.util.STAC_VERSION import STAC_VERSION
 from geoprocessor_stac.util.media_type import StacMediaType
 from geoprocessor_stac.util.stac_extensions import StacExtensions
@@ -20,12 +21,42 @@ def get_commit_url() -> str:
     return "GIT_HASH not specified"
 
 
-def create_processing(software: Mapping[str, Any], current_datetime: str) -> dict[str, Any]:
+STACProcessingSoftwareGdal = TypedDict(
+    "STACProcessingSoftwareGdal", {"gdal": str, "geoprocessor-raster": str, "linz/geoprocessor": str}
+)
+"""STAC Processing extension LINZ specific fields for a raster asset produced by GDAL"""
+
+STACProcessingSoftwarePdal = TypedDict(
+    "STACProcessingSoftwarePdal", {"pdal": str, "geoprocessor-pointcloud": str, "linz/geoprocessor": str}
+)
+"""STAC Processing extension LINZ specific fields for a point cloud asset produced by PDAL"""
+
+type STACProcessingSoftware = STACProcessingSoftwareGdal | STACProcessingSoftwarePdal
+"""An Item names the one software that produced its asset, so these are alternatives rather than
+optional fields: a raster Item carries `gdal` and a point cloud Item carries `pdal`, never both
+and never neither.
+"""
+
+STACProcessing = TypedDict(
+    "STACProcessing",
+    {
+        "processing:datetime": str,
+        "processing:software": STACProcessingSoftware,
+        "processing:version": str,
+    },
+)
+"""Some of the STAC processing extension fields are not declared in this TypedDict 
+(https://github.com/stac-extensions/processing?tab=readme-ov-file#fields)
+"""
+
+
+def create_processing(software: STACProcessingSoftware, current_datetime: str) -> STACProcessing:
     """Build the STAC processing extension fields (https://github.com/stac-extensions/processing).
 
     Args:
-        software: the software that produced the asset and the geoprocessor package that ran it,
-            e.g. `{"pdal": "pdal 2.10.2", "geoprocessor-pointcloud": "1.1.0"}`. `linz/geoprocessor` is added.
+        software: the software that produced the asset, the geoprocessor package that ran it, and the
+            `linz/geoprocessor` commit (see `get_commit_url()`), e.g.
+            `{"pdal": "pdal 2.10.2", "geoprocessor-pointcloud": "1.1.0", "linz/geoprocessor": "https://..."}`
         current_datetime: when the processing happened
 
     Returns:
@@ -33,14 +64,14 @@ def create_processing(software: Mapping[str, Any], current_datetime: str) -> dic
     """
     return {
         "processing:datetime": current_datetime,
-        "processing:software": {**software, "linz/geoprocessor": get_commit_url()},
+        "processing:software": software,
         "processing:version": os.environ.get("GIT_VERSION", "GIT_VERSION not specified"),
     }
 
 
 def create_asset(
     path: str, media_type: str, checksum: str, current_datetime: str, roles: list[str] | None = None
-) -> dict[str, Any]:
+) -> AssetDict:
     """Build a STAC Asset that sits next to its Item, with its `file:checksum`.
 
     Args:
@@ -57,7 +88,7 @@ def create_asset(
         >>> create_asset("s3://bucket/a.copc.laz", "application/vnd.laszip+copc", "1220ab", "2026-12-09T00:00:00Z")["href"]
         './a.copc.laz'
     """
-    asset: dict[str, Any] = {"href": f"./{os.path.basename(path)}", "type": media_type}
+    asset: AssetDict = {"href": f"./{os.path.basename(path)}", "type": media_type}
     if roles:
         asset["roles"] = roles
     asset["file:checksum"] = checksum
@@ -66,13 +97,32 @@ def create_asset(
     return asset
 
 
+class ItemDict(TypedDict):
+    """A STAC Item (https://github.com/radiantearth/stac-spec/blob/v1.0.0/item-spec/item-spec.md).
+
+    `properties` stays an open `dict`: each product and STAC extension adds its own fields to it,
+    e.g. `processing:*` (see `STACProcessing`) or `pc:*` for a point cloud.
+    """
+
+    type: str
+    stac_version: str
+    id: str
+    links: list[LinkDict]
+    assets: dict[str, AssetDict]
+    stac_extensions: list[str]
+    properties: dict[str, Any]
+    geometry: NotRequired[GeojsonPolygon]
+    bbox: NotRequired[BoundingBox]
+    collection: NotRequired[str]
+
+
 class STACItem:
     """A generic STAC Item (https://github.com/radiantearth/stac-spec/blob/v1.0.0/item-spec/item-spec.md).
 
     Product packages (e.g. geoprocessor-pointcloud) add their own assets, properties and extensions.
     """
 
-    stac: dict[str, Any]
+    stac: ItemDict
 
     def __init__(self, id_: str, current_datetime: str) -> None:
         self.stac = {
@@ -90,7 +140,7 @@ class STACItem:
         if extension not in self.stac["stac_extensions"]:
             self.stac["stac_extensions"].append(extension)
 
-    def add_asset(self, key: str, asset: dict[str, Any]) -> None:
+    def add_asset(self, key: str, asset: AssetDict) -> None:
         """Add an asset, and the file extension if it has a `file:*` field."""
         self.stac["assets"][key] = asset
         if any(field.startswith("file:") for field in asset):
@@ -100,7 +150,7 @@ class STACItem:
         """Add or replace Item properties."""
         self.stac["properties"].update(properties)
 
-    def update_processing(self, processing: Mapping[str, Any]) -> None:
+    def update_processing(self, processing: STACProcessing) -> None:
         """Set the processing extension fields, see `create_processing()`."""
         self.update_properties(processing)
         self.add_extension(StacExtensions.processing.value)

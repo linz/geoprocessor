@@ -5,6 +5,7 @@ from decimal import Decimal
 from pathlib import Path
 from shutil import rmtree
 from tempfile import mkdtemp
+from typing import Literal
 
 import shapely.geometry
 from geoprocessor_common.data_type import DataType
@@ -18,6 +19,7 @@ from geoprocessor_raster.stac.item import ImageryItem, STACAsset
 from geoprocessor_raster.stac.title_description import make_description, make_title
 from geoprocessor_raster.testing.generators import any_stac_processing
 from geoprocessor_raster.testing.helpers import any_epoch_datetime_string, fake_linz_slug
+from geoprocessor_stac.link import LinkDict
 from geoprocessor_stac.provider import ProviderRole
 from geoprocessor_stac.util.STAC_VERSION import STAC_VERSION
 from geoprocessor_stac.util.stac_extensions import StacExtensions
@@ -158,7 +160,8 @@ def test_add_item(fake_collection_context: CollectionContext, subtests: SubTests
     with subtests.test():
         assert collection.stac["extent"]["spatial"]["bbox"] == [bbox]
 
-    for property_name in ["created", "updated"]:
+    property_names: list[Literal["created", "updated"]] = ["created", "updated"]
+    for property_name in property_names:
         with subtests.test(msg=f"collection {property_name}"):
             assert collection.stac[property_name] == now_string
 
@@ -476,7 +479,7 @@ def test_basemaps_links_added_twice(fake_collection_context: CollectionContext, 
 
 def test_basemaps_links_keep_other_related_links(fake_collection_context: CollectionContext) -> None:
     collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
-    other_link = {"rel": "related", "href": "https://example.com/something", "type": "text/html"}
+    other_link: LinkDict = {"rel": "related", "href": "https://example.com/something", "type": "text/html"}
     collection.stac["links"].append(other_link)
 
     collection.add_basemaps_links()
@@ -577,10 +580,10 @@ def test_get_items_from_collection(tmp_path: Path, fake_collection_context: Coll
 
 def test_reset_items_in_collection(fake_collection_context: CollectionContext) -> None:
     collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
-    links = [
-        {"rel": "item", "href": "./item_a.json"},
-        {"rel": "item", "href": "./item_b.json"},
-        {"rel": "item", "href": "./item_c.json"},
+    links: list[LinkDict] = [
+        {"rel": "item", "href": "./item_a.json", "type": "application/geo+json"},
+        {"rel": "item", "href": "./item_b.json", "type": "application/geo+json"},
+        {"rel": "item", "href": "./item_c.json", "type": "application/geo+json"},
     ]
     collection.stac["links"] = links
     collection.reset_items()
@@ -665,9 +668,7 @@ def test_update_metadata(fake_collection_context: CollectionContext, subtests: S
         licensors=["Maxar"],
     )
     collection.update(new_metadata, "2025-01-01T00:00:00Z")
-    collection.stac.setdefault("extent", {}).setdefault("temporal", {})["interval"] = [
-        ["2024-12-31T11:00:00Z", "2025-12-30T11:00:00Z"]
-    ]
+    collection.update_extent(interval=["2024-12-31T11:00:00Z", "2025-12-30T11:00:00Z"])
     collection.stac["title"] = make_title(collection.stac, new_metadata)
     collection.stac["description"] = make_description(collection.stac, new_metadata)
     with subtests.test(msg="Metadata should be updated"):

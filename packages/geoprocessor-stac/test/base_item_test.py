@@ -1,10 +1,21 @@
 import pytest
-from geoprocessor_stac.base_item import STACItem, create_asset, create_processing
+from geoprocessor_stac.base_item import (
+    STACItem,
+    STACProcessingSoftwarePdal,
+    create_asset,
+    create_processing,
+    get_commit_url,
+)
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.util.media_type import StacMediaType
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 
 NOW = "2026-12-09T00:00:00Z"
+PDAL_SOFTWARE: STACProcessingSoftwarePdal = {
+    "pdal": "pdal 2.10.2",
+    "geoprocessor-pointcloud": "1.1.0",
+    "linz/geoprocessor": "https://github.com/linz/geoprocessor/commit/abc123",
+}
 
 
 def test_new_item_is_a_blank_feature_with_a_self_link() -> None:
@@ -39,18 +50,15 @@ def test_add_asset_with_a_checksum_adds_the_file_extension_once() -> None:
     assert item.stac["stac_extensions"] == [StacExtensions.file.value]
 
 
-def test_create_processing_adds_the_geoprocessor_commit(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_create_processing_has_the_software_and_the_geoprocessor_version(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIT_HASH", "abc123")
     monkeypatch.setenv("GIT_VERSION", "v11.3.0")
 
-    processing = create_processing({"pdal": "pdal 2.10.2"}, NOW)
+    processing = create_processing({**PDAL_SOFTWARE, "linz/geoprocessor": get_commit_url()}, NOW)
 
     assert processing == {
         "processing:datetime": NOW,
-        "processing:software": {
-            "pdal": "pdal 2.10.2",
-            "linz/geoprocessor": "https://github.com/linz/geoprocessor/commit/abc123",
-        },
+        "processing:software": PDAL_SOFTWARE,
         "processing:version": "v11.3.0",
     }
 
@@ -59,16 +67,16 @@ def test_create_processing_without_git_environment(monkeypatch: pytest.MonkeyPat
     monkeypatch.delenv("GIT_HASH", raising=False)
     monkeypatch.delenv("GIT_VERSION", raising=False)
 
-    processing = create_processing({}, NOW)
+    processing = create_processing(PDAL_SOFTWARE, NOW)
 
-    assert processing["processing:software"] == {"linz/geoprocessor": "GIT_HASH not specified"}
+    assert get_commit_url() == "GIT_HASH not specified"
     assert processing["processing:version"] == "GIT_VERSION not specified"
 
 
 def test_update_processing_adds_the_processing_extension() -> None:
     item = STACItem("a", NOW)
 
-    item.update_processing(create_processing({"pdal": "pdal 2.10.2"}, NOW))
+    item.update_processing(create_processing(PDAL_SOFTWARE, NOW))
 
     assert item.stac["properties"]["processing:datetime"] == NOW
     assert item.stac["stac_extensions"] == [StacExtensions.processing.value]

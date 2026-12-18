@@ -1,11 +1,12 @@
 import os
 from collections import Counter
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NotRequired
 
 from geoprocessor_pointcloud.classification import get_classification_classes
 from geoprocessor_stac.base_collection import (
     COLLECTION_FILE_NAME,
+    CollectionDict,
     NoItemsError,
     STACCollection,
     load_collection_for_resupply,
@@ -34,13 +35,25 @@ class CollectionSettings(BaseCollectionSettings):
     collection_id: str
 
 
-def _format_capture_years(stac: dict[str, Any], used_for: str) -> str:
+class PointCloudCollectionDict(CollectionDict):
+    """A point cloud Collection: the shared Collection fields, with the `summaries` of its Items."""
+
+    summaries: NotRequired[dict[str, Any]]
+
+
+class PointCloudCollection(STACCollection):
+    """The STAC Collection of a point cloud dataset."""
+
+    stac: PointCloudCollectionDict
+
+
+def _format_capture_years(stac: CollectionDict, used_for: str) -> str:
     """The capture years in New Zealand time, e.g. "2024" or "2023-2024"."""
     start_year, end_year = _capture_years(stac, used_for)
     return str(start_year) if start_year == end_year else f"{start_year}-{end_year}"
 
 
-def make_title(stac: dict[str, Any], add_title_suffix: bool = True) -> str:
+def make_title(stac: CollectionDict, add_title_suffix: bool = True) -> str:
     """Make the title of a point cloud Collection, after the elevation naming
     (https://github.com/linz/elevation/blob/master/docs/naming.md):
     `[Region][ - Geographic Description] LiDAR Point Cloud ([year(s)])[ - lifecycle]`.
@@ -63,7 +76,7 @@ def make_title(stac: dict[str, Any], add_title_suffix: bool = True) -> str:
     return " ".join(filter(None, [region, "LiDAR Point Cloud", f"({_format_capture_years(stac, 'title')})", suffix]))
 
 
-def make_description(stac: dict[str, Any]) -> str:
+def make_description(stac: CollectionDict) -> str:
     """Make the description of a point cloud Collection.
 
     Args:
@@ -109,7 +122,7 @@ def make_summaries(items: list[dict[str, Any]]) -> dict[str, Any]:
 
 def create_pointcloud_collection(
     items: list[dict[str, Any]], settings: CollectionSettings, current_datetime: str, odr_url: str | None = None
-) -> STACCollection:
+) -> PointCloudCollection:
     """Create the STAC Collection of a point cloud dataset from its Items.
 
     To re-supply a published dataset, give its `odr_url`: the published Collection keeps its `id`, `created` and
@@ -130,7 +143,7 @@ def create_pointcloud_collection(
             odr_url,
             settings.collection_id,
             current_datetime,
-            from_file=STACCollection.from_file,
+            from_file=PointCloudCollection.from_file,
             linz_slug=settings.linz_slug,
         )
         if not settings.delete_existing_items:
@@ -141,7 +154,7 @@ def create_pointcloud_collection(
     else:
         warn_if_delete_existing_items_is_ignored(settings.delete_existing_items, odr_url)
 
-        collection = STACCollection(
+        collection = PointCloudCollection(
             settings.collection_id,
             current_datetime,
             fields={
@@ -186,7 +199,7 @@ def create_pointcloud_collection(
 
 def create_collection_from_items(
     uri: str, settings: CollectionSettings, concurrency: int, current_datetime: str, odr_url: str | None = None
-) -> STACCollection:
+) -> PointCloudCollection:
     """Create the point cloud Collection from the Items in `uri`, and write it next to them as `collection.json`.
 
     Args:

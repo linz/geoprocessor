@@ -5,8 +5,9 @@ The naming rules come from:
 - https://github.com/linz/elevation/blob/master/docs/naming.md
 """
 
-from typing import Any, TypedDict
+from typing import TypedDict
 
+from geoprocessor_raster.stac.collection import ImageryCollectionDict
 from geoprocessor_raster.stac.collection_context import CollectionContext
 from geoprocessor_raster.stac.constants import (
     ANCILLARY_AERIAL_PHOTOS,
@@ -89,7 +90,7 @@ class MissingMetadataError(Exception):
         self.message = f"Missing metadata: {metadata}"
 
 
-def make_title(stac: dict[str, Any], context: CollectionContext) -> str:
+def make_title(stac: ImageryCollectionDict, context: CollectionContext) -> str:
     """Make the Collection title from its STAC metadata.
     Satellite Imagery / Near-Infrared Satellite Imagery / Urban Aerial Photos / Rural Aerial Photos /
     Near-Infrared Aerial Photos / Ancillary Aerial Photos / Ancillary Near-Infrared Aerial Photos /
@@ -176,7 +177,7 @@ def make_title(stac: dict[str, Any], context: CollectionContext) -> str:
     return " ".join(filter(None, components))
 
 
-def make_description(stac: dict[str, Any], context: CollectionContext) -> str:
+def make_description(stac: ImageryCollectionDict, context: CollectionContext) -> str:
     """Make the description for imagery and elevation datasets.
     Urban / Rural Aerial Photos / Near-Infrared Aerial Photos:
       [Orthophotography / Near-infrared orthophotography] within the [Region] region captured in the
@@ -237,7 +238,7 @@ def _combine_with_event(term: str | None, event_name: str | None) -> str | None:
     return f"{term} {event_name}"
 
 
-def _get_imagery_description_components(stac: dict[str, Any]) -> list[str | None]:
+def _get_imagery_description_components(stac: ImageryCollectionDict) -> list[str | None]:
     start_year, end_year = _capture_years(stac, "description")
 
     category = stac["linz:geospatial_category"]
@@ -256,7 +257,7 @@ def _get_imagery_description_components(stac: dict[str, Any]) -> list[str | None
     ]
 
 
-def _get_hillshade_description_components(stac: dict[str, Any], context: CollectionContext) -> list[str]:
+def _get_hillshade_description_components(stac: ImageryCollectionDict, context: CollectionContext) -> list[str]:
     """Generates the description for hillshade datasets."""
 
     region = HUMAN_READABLE_REGIONS[stac["linz:region"]]

@@ -67,7 +67,7 @@ def create_item(
         current_datetime=NOW,
         asset_checksum=asset_checksum,
     )
-    stac: dict[str, Any] = item.stac
+    stac: dict[str, Any] = {**item.stac}
     return stac
 
 
