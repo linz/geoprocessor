@@ -1,11 +1,12 @@
 import json
 import os
-from collections.abc import Mapping
-from typing import Any, Self
+from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Self, TypeVar
 
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string, parse_rfc_3339_datetime
 from geoprocessor_common.files.files_helper import ContentType
-from geoprocessor_common.files.fs import NoSuchFileError, exists, read, write
+from geoprocessor_common.files.fs import NoSuchFileError, exists, list_file_names, read, write
 from geoprocessor_stac.json_codec import dict_to_json_bytes
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.provider import Provider
@@ -176,16 +177,25 @@ class STACCollection:
         write(destination, dict_to_json_bytes(self.stac), content_type=ContentType.JSON.value)
 
 
-def load_collection_for_resupply(odr_url: str, collection_id: str, current_datetime: str) -> STACCollection:
-    """Load a published Collection to re-supply it: it keeps its `id` and `created`, and gets a new `updated`.
+C = TypeVar("C", bound="STACCollection")
+"""A STACCollection or a subclass of it, e.g. ImageryCollection"""
 
-    Read its Items with `get_items_stac()` before `reset_items()` and `reset_extent()`, then add the
-    `merge_items_for_resupply()` Items again.
+
+def load_collection_for_resupply(
+    odr_url: str,
+    collection_id: str,
+    current_datetime: str,
+    from_file: Callable[[str], C],
+    linz_slug: str | None = None,
+) -> C:
+    """Load a published Collection to re-supply it: it keeps its `id`, `created` and `linz:slug`, and gets a new `updated`.
 
     Args:
         odr_url: the folder of the published dataset, which has its `collection.json`
         collection_id: the Collection ID given for the re-supply, which must be the published one
         current_datetime: the new `updated` date
+        linz_slug: the slug given for the re-supply; a warning is logged if it differs from the published one
+        from_file: how to load the Collection, e.g. `ImageryCollection.from_file` with its capture area
 
     Raises:
         ValueError: if `collection_id` is not the ID of the published Collection
@@ -195,11 +205,22 @@ def load_collection_for_resupply(odr_url: str, collection_id: str, current_datet
     """
     path = os.path.join(odr_url, COLLECTION_FILE_NAME)
     get_log().info("Retrieving existing Collection", path=path)
-    collection = STACCollection.from_file(path)
+    collection = from_file(path)
     if collection.stac["id"] != collection_id:
         raise ValueError(f"Collection ID mismatch: input={collection_id} != existing={collection.stac['id']}")
+    if linz_slug and collection.stac.get("linz:slug") != linz_slug:
+        get_log().warn(
+            f"Collection LINZ slug mismatch: input={linz_slug} != existing={collection.stac.get('linz:slug')}. "
+            "Keeping existing Collection linz_slug."
+        )
     collection.stac["updated"] = current_datetime
     return collection
+
+
+def warn_if_delete_existing_items_is_ignored(delete_existing_items: bool, odr_url: str | None) -> None:
+    """Deleting the existing Items only applies to a re-supply, so warn when it is asked for without one."""
+    if delete_existing_items and not odr_url:
+        get_log().warn("--delete-all-existing-items is ignored: it needs --odr-url, the published dataset to re-create")
 
 
 def merge_items_for_resupply(
@@ -221,3 +242,38 @@ def merge_items_for_resupply(
     """
     supplied_ids = {item["id"] for item in supplied_items}
     return supplied_items + [item for item in published_items if item["id"] not in supplied_ids]
+
+
+class NoItemsError(Exception):
+    pass
+
+
+def read_items(uri: str, collection_id: str, concurrency: int, recursive: bool = False) -> list[dict[str, Any]]:
+    """Read the STAC Items of a Collection from a folder (S3 or local).
+
+    Args:
+        uri: the folder that has the Items
+        collection_id: only Items of this Collection are read
+        concurrency: number of files to read at the same time
+        recursive: also read Items in subfolders of `uri`. Defaults to False.
+
+    Returns:
+        the Items, sorted by id so the Collection links are always in the same order
+    """
+    paths = [
+        os.path.join(uri, name)
+        for name in list_file_names(uri, suffix=".json", recursive=recursive)
+        if os.path.basename(name) != COLLECTION_FILE_NAME
+    ]
+    with ThreadPoolExecutor(max_workers=concurrency) as executor:
+        contents = list(executor.map(lambda path: json.loads(read(path)), paths))
+
+    items = []
+    for path, content in zip(paths, contents):
+        if not isinstance(content, dict) or content.get("type") != "Feature":
+            get_log().warn("skipping: not a STAC Item", file=path)
+        elif content.get("collection") != collection_id:
+            get_log().warn(f"skipping: {content.get('collection')} and {collection_id} do not match", file=path)
+        else:
+            items.append(content)
+    return sorted(items, key=lambda item: str(item["id"]))
