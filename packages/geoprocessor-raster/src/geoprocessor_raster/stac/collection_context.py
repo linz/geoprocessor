@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from geoprocessor_common.data_type import DataType
-from geoprocessor_stac.imagery.provider import Provider, ProviderRole, merge_provider_roles
+from geoprocessor_stac.provider import Provider, ProviderRole, merge_provider_roles
 
 
 @dataclass

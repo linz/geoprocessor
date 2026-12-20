@@ -8,9 +8,9 @@ from geoprocessor_common.files.files_helper import SUFFIX_FOOTPRINT, SUFFIX_JSON
 from geoprocessor_common.files.fs import list_file_names
 from geoprocessor_common.files.fs_s3 import bucket_name_from_path, get_object_parallel_multithreading, prefix_from_path, read
 from geoprocessor_common.log.time_helper import time_in_ms
-from geoprocessor_stac.imagery.collection import CAPTURE_DATES_FILE_NAME, COLLECTION_FILE_NAME, ImageryCollection
-from geoprocessor_stac.imagery.collection_context import CollectionContext
-from geoprocessor_stac.imagery.create_stac import create_collection
+from geoprocessor_raster.stac.collection import CAPTURE_DATES_FILE_NAME, COLLECTION_FILE_NAME, ImageryCollection
+from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.create_stac import create_collection
 from linz_logger import get_log
 
 if TYPE_CHECKING:

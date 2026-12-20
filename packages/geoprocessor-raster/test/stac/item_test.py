@@ -7,12 +7,12 @@ from unittest.mock import patch
 from data_dir import DATA_DIR
 from geoprocessor_common.files.files_helper import get_file_name_from_path
 from geoprocessor_common.geometry import GeojsonPolygon
-from geoprocessor_stac.imagery.collection import ImageryCollection
-from geoprocessor_stac.imagery.collection_context import CollectionContext
-from geoprocessor_stac.imagery.item import ImageryItem
+from geoprocessor_raster.stac.collection import ImageryCollection
+from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.item import ImageryItem
+from geoprocessor_raster.testing.generators import any_stac_asset, any_stac_processing
+from geoprocessor_raster.testing.helpers import any_epoch_datetime_string
 from geoprocessor_stac.link import Relation
-from geoprocessor_stac.testing.generators import any_stac_asset, any_stac_processing
-from geoprocessor_stac.testing.helpers import any_epoch_datetime_string
 from geoprocessor_stac.util.media_type import StacMediaType
 from pytest_subtests import SubTests
 

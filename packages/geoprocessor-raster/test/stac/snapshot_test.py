@@ -6,7 +6,7 @@ refactor must keep these passing without editing the saved snapshots.
 The saved JSON lives in `test/data/snapshots/`. When a change is *meant* to alter the output,
 regenerate the snapshots and review the diff in git before committing:
 
-    UPDATE_SNAPSHOTS=1 uv run pytest packages/geoprocessor-stac/test/imagery/snapshot_test.py
+    UPDATE_SNAPSHOTS=1 uv run pytest packages/geoprocessor-raster/test/stac/snapshot_test.py
 """
 
 import json
@@ -18,9 +18,9 @@ from typing import Any
 import pytest
 from data_dir import DATA_DIR
 from geoprocessor_common.data_type import DataType
-from geoprocessor_stac.imagery.collection_context import CollectionContext
-from geoprocessor_stac.imagery.create_stac import create_collection, create_item
-from geoprocessor_stac.testing.generators import any_gdal_processing_package
+from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.create_stac import create_collection, create_item
+from geoprocessor_raster.testing.generators import any_gdal_processing_package
 from shapely.geometry import Polygon, shape
 
 SNAPSHOT_DIR = DATA_DIR / "snapshots"

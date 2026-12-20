@@ -7,17 +7,17 @@ from unittest.mock import patch
 
 from data_dir import DATA_DIR
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string
-from geoprocessor_stac.imagery.collection import ImageryCollection
-from geoprocessor_stac.imagery.collection_context import CollectionContext
-from geoprocessor_stac.imagery.constants import BASEMAPS_API_KEY
-from geoprocessor_stac.imagery.create_stac import (
+from geoprocessor_raster.stac.collection import ImageryCollection
+from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.constants import BASEMAPS_API_KEY
+from geoprocessor_raster.stac.create_stac import (
     create_collection,
     create_item,
     get_items_to_replace,
     merge_item_list_for_resupply,
 )
-from geoprocessor_stac.testing.generators import any_gdal_processing_package, any_geometry_and_bbox, any_multihash_as_hex
-from geoprocessor_stac.testing.helpers import any_epoch_datetime, any_epoch_datetime_string
+from geoprocessor_raster.testing.generators import any_gdal_processing_package, any_geometry_and_bbox, any_multihash_as_hex
+from geoprocessor_raster.testing.helpers import any_epoch_datetime, any_epoch_datetime_string
 from geoprocessor_stac.util.STAC_VERSION import STAC_VERSION
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from pytest_subtests import SubTests
