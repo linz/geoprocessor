@@ -4,14 +4,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from geoprocessor_pointcloud.collection import make_summaries
+from geoprocessor_pointcloud.collection_context import CollectionSettings
 from geoprocessor_pointcloud.collection_from_items import main
-from geoprocessor_pointcloud.create_collection import (
-    CollectionSettings,
-    create_collection_from_items,
-    create_pointcloud_collection,
-    make_summaries,
-    make_title,
-)
+from geoprocessor_pointcloud.create_collection import create_pointcloud_collection
+from geoprocessor_pointcloud.create_collection_from_items import create_collection_from_items
+from geoprocessor_pointcloud.title_description import make_title
 from geoprocessor_stac.base_collection import NoItemsError, STACCollection, read_items
 from geoprocessor_stac.base_item import STACItem
 from geoprocessor_stac.util.stac_extensions import StacExtensions

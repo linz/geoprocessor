@@ -1,124 +1,15 @@
-import os
-from collections import Counter
-from dataclasses import dataclass
-from typing import Any, NotRequired
+from typing import Any
 
-from geoprocessor_pointcloud.classification import get_classification_classes
+from geoprocessor_pointcloud.collection import PointCloudCollection, make_summaries
+from geoprocessor_pointcloud.collection_context import CollectionSettings
+from geoprocessor_pointcloud.constants import POINT_CLOUD
+from geoprocessor_pointcloud.title_description import make_description, make_title
 from geoprocessor_stac.base_collection import (
-    COLLECTION_FILE_NAME,
-    CollectionDict,
-    NoItemsError,
-    STACCollection,
     load_collection_for_resupply,
     merge_items_for_resupply,
-    read_items,
     warn_if_delete_existing_items_is_ignored,
 )
-from geoprocessor_stac.collection_settings import BaseCollectionSettings
-from geoprocessor_stac.linz_wording import (
-    HUMAN_READABLE_REGIONS,
-    LIFECYCLE_SUFFIXES,
-    _capture_years,
-    _combine_with_region,
-)
 from geoprocessor_stac.util.stac_extensions import StacExtensions
-from linz_logger import get_log
-
-POINT_CLOUD = "point-cloud"
-"""`linz:geospatial_category` of point cloud datasets"""
-
-
-@dataclass(kw_only=True)
-class CollectionSettings(BaseCollectionSettings):
-    """What the user tells us about a point cloud dataset, to describe it in its Collection.
-
-    Every field, `collection_id` included, comes from `BaseCollectionSettings`.
-    """
-
-
-class PointCloudCollectionDict(CollectionDict):
-    """A point cloud Collection: the shared Collection fields, with the `summaries` of its Items."""
-
-    summaries: NotRequired[dict[str, Any]]
-
-
-class PointCloudCollection(STACCollection):
-    """The STAC Collection of a point cloud dataset."""
-
-    stac: PointCloudCollectionDict
-
-
-def _format_capture_years(stac: CollectionDict, used_for: str) -> str:
-    """The capture years in New Zealand time, e.g. "2024" or "2023-2024"."""
-    start_year, end_year = _capture_years(stac, used_for)
-    return str(start_year) if start_year == end_year else f"{start_year}-{end_year}"
-
-
-def make_title(stac: CollectionDict, add_title_suffix: bool = True) -> str:
-    """Make the title of a point cloud Collection, after the elevation naming
-    (https://github.com/linz/elevation/blob/master/docs/naming.md):
-    `[Region][ - Geographic Description] LiDAR Point Cloud ([year(s)])[ - lifecycle]`.
-
-    Args:
-        stac: the Collection, with its temporal extent already set
-        add_title_suffix: add the lifecycle suffix, e.g. "- Draft". Defaults to True.
-
-    Returns:
-        the title
-
-    Example:
-        >>> stac = {"linz:region": "wellington", "linz:lifecycle": "ongoing",
-        ...         "extent": {"temporal": {"interval": [["2023-12-31T11:00:00Z", "2024-02-01T11:00:00Z"]]}}}
-        >>> make_title(stac)
-        'Wellington LiDAR Point Cloud (2024) - Draft'
-    """
-    region = _combine_with_region(HUMAN_READABLE_REGIONS[stac["linz:region"]], stac.get("linz:geographic_description"))
-    suffix = LIFECYCLE_SUFFIXES.get(stac["linz:lifecycle"]) if add_title_suffix else None
-    return " ".join(filter(None, [region, "LiDAR Point Cloud", f"({_format_capture_years(stac, 'title')})", suffix]))
-
-
-def make_description(stac: CollectionDict) -> str:
-    """Make the description of a point cloud Collection.
-
-    Args:
-        stac: the Collection, with its temporal extent already set
-
-    Returns:
-        the description
-
-    Example:
-        >>> stac = {"linz:region": "hawkes-bay",
-        ...         "extent": {"temporal": {"interval": [["2022-12-31T11:00:00Z", "2024-02-01T11:00:00Z"]]}}}
-        >>> make_description(stac)
-        "LiDAR point cloud within the Hawke's Bay region captured in 2023-2024."
-    """
-    region = HUMAN_READABLE_REGIONS[stac["linz:region"]]
-    return f"LiDAR point cloud within the {region} region captured in {_format_capture_years(stac, 'description')}."
-
-
-def make_summaries(items: list[dict[str, Any]]) -> dict[str, Any]:
-    """Summarise the point cloud fields of the Items, as the point cloud extension requires on a Collection.
-
-    Args:
-        items: the STAC Items of the Collection
-
-    Returns:
-        `pc:type` (the values found), `pc:count` (the smallest and largest Item) and, if the Items have classes,
-        `classification:classes` (each class found, with its points counted over every Item)
-    """
-    counts = [item["properties"]["pc:count"] for item in items]
-    summaries: dict[str, Any] = {
-        "pc:type": sorted({item["properties"]["pc:type"] for item in items}),
-        "pc:count": {"minimum": min(counts), "maximum": max(counts)},
-    }
-    class_counts: Counter[int] = Counter()
-    for item in items:
-        for asset in item["assets"].values():
-            for class_ in asset.get("classification:classes", []):
-                class_counts[class_["value"]] += class_["count"]
-    if class_counts:
-        summaries["classification:classes"] = get_classification_classes(dict(class_counts))
-    return summaries
 
 
 def create_pointcloud_collection(
@@ -195,34 +86,4 @@ def create_pointcloud_collection(
     # the title and description need the temporal extent, which the Items set
     collection.stac["title"] = make_title(collection.stac, settings.add_title_suffix)
     collection.stac["description"] = make_description(collection.stac)
-    return collection
-
-
-def create_collection_from_items(
-    uri: str, settings: CollectionSettings, concurrency: int, current_datetime: str, odr_url: str | None = None
-) -> PointCloudCollection:
-    """Create the point cloud Collection from the Items in `uri`, and write it next to them as `collection.json`.
-
-    Args:
-        uri: the folder (S3 or local) that has the Items, where the Collection is written
-        settings: what the user told us about the dataset
-        concurrency: number of Item files to read at the same time
-        current_datetime: when the Collection is created or re-supplied
-        odr_url: the folder of the published dataset, if this is a re-supply. Defaults to None.
-
-    Raises:
-        NoItemsError: if no Item in `uri` belongs to the Collection
-
-    Returns:
-        the Collection that was written
-    """
-    items = read_items(uri, settings.collection_id, concurrency)
-    if not items:
-        get_log().error(f"Collection {settings.collection_id} has no items. Collection will not be created.")
-        raise NoItemsError(f"Collection {settings.collection_id} has no items")
-
-    collection = create_pointcloud_collection(items, settings, current_datetime, odr_url)
-    destination = os.path.join(uri, COLLECTION_FILE_NAME)
-    collection.write_to(destination)
-    get_log().info("Collection created", item_count=len(items), resupply=bool(odr_url), destination=destination)
     return collection

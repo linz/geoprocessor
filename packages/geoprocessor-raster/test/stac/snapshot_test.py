@@ -20,7 +20,8 @@ import pytest
 from data_dir import DATA_DIR
 from geoprocessor_common.data_type import DataType
 from geoprocessor_raster.stac.collection_context import CollectionContext
-from geoprocessor_raster.stac.create_stac import create_collection, create_item
+from geoprocessor_raster.stac.create_collection import create_collection
+from geoprocessor_raster.stac.create_item import create_item
 from geoprocessor_raster.testing.generators import any_gdal_processing_package
 from shapely.geometry import Polygon, shape
 
