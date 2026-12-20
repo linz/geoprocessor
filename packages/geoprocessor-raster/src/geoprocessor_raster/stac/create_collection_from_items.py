@@ -10,7 +10,7 @@ from geoprocessor_common.files.fs_s3 import bucket_name_from_path, get_object_pa
 from geoprocessor_common.log.time_helper import time_in_ms
 from geoprocessor_raster.stac.collection import CAPTURE_DATES_FILE_NAME, ImageryCollection
 from geoprocessor_raster.stac.collection_context import CollectionContext
-from geoprocessor_raster.stac.create_collection import create_collection
+from geoprocessor_raster.stac.create_stac import create_collection
 from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, NoItemsError, read_items
 from linz_logger import get_log
 from shapely.geometry.base import BaseGeometry
