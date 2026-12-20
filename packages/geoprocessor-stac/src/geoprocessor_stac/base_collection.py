@@ -6,7 +6,7 @@ from typing import Any, NotRequired, Self, TypeVar, TypedDict
 
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string, parse_rfc_3339_datetime
 from geoprocessor_common.files.files_helper import ContentType
-from geoprocessor_common.files.fs import NoSuchFileError, exists, list_file_names, read, write
+from geoprocessor_common.files.fs import NoSuchFileError, exists, list_file_names, read, s3_client_for, write
 from geoprocessor_stac.asset import AssetDict
 from geoprocessor_stac.json_codec import dict_to_json_bytes
 from geoprocessor_stac.link import Link, LinkDict, Relation
@@ -328,8 +328,9 @@ def read_items(uri: str, collection_id: str, concurrency: int, recursive: bool =
         for name in list_file_names(uri, suffix=".json", recursive=recursive)
         if os.path.basename(name) != COLLECTION_FILE_NAME
     ]
+    s3_client = s3_client_for(uri)
     with ThreadPoolExecutor(max_workers=concurrency) as executor:
-        contents = list(executor.map(lambda path: json.loads(read(path)), paths))
+        contents = list(executor.map(lambda path: json.loads(read(path, s3_client=s3_client)), paths))
 
     items = []
     for path, content in zip(paths, contents):

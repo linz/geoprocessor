@@ -3,13 +3,20 @@ from collections.abc import Generator
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from tempfile import TemporaryDirectory
+from typing import TYPE_CHECKING
 
+from boto3 import client
 from botocore.exceptions import ClientError
 from geoprocessor_common.aws.aws_helper import is_s3
 from geoprocessor_common.files import fs_local, fs_s3
 from geoprocessor_common.files.checksum import multihash_as_hex
 from geoprocessor_common.log.time_helper import time_in_ms
 from linz_logger import get_log
+
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client
+else:
+    S3Client = dict
 
 
 @contextmanager
@@ -74,11 +81,26 @@ def multihash(path: str) -> str:
     return file_multihash
 
 
-def read(path: str) -> bytes:
+def s3_client_for(path: str) -> S3Client | None:
+    """One `s3` client to share between reads of the files under `path`, or None if `path` is local.
+
+    Creating a client is slow and not thread-safe, so make one before reading files in parallel.
+
+    Args:
+        path: a local or `s3` path
+
+    Returns:
+        an `s3` client if `path` is on `s3`, otherwise None
+    """
+    return client("s3") if is_s3(path) else None
+
+
+def read(path: str, s3_client: S3Client | None = None) -> bytes:
     """Read a file from its path.
 
     Args:
         path: A path to a file to read.
+        s3_client: an `s3` client to reuse, e.g. from `s3_client_for`. Defaults to a new client.
 
     Returns:
         bytes: The bytes content of the file.
@@ -86,7 +108,7 @@ def read(path: str) -> bytes:
     get_log().debug("read", path=path)
 
     with _missing_file_as_no_such_file_error(path):
-        return fs_s3.read(path) if is_s3(path) else fs_local.read(path)
+        return fs_s3.read(path, s3_client=s3_client) if is_s3(path) else fs_local.read(path)
 
 
 def copy(source: str, target: str, content_type: str | None = None) -> str:
