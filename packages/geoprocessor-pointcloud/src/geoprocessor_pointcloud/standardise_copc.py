@@ -23,7 +23,7 @@ from geoprocessor_common.files.fs import copy, exists, write
 from geoprocessor_common.log.time_helper import time_in_ms
 from geoprocessor_pdal.pdal_commands import PDALExecutionException, get_pdal_version, pdal_merge_copc
 from geoprocessor_pdal.pdal_stats import get_pdal_stats
-from geoprocessor_pointcloud.stac.create_item import create_item_from_copc
+from geoprocessor_pointcloud.create_item import create_item_from_copc
 from geoprocessor_stac.json_codec import dict_to_json_bytes
 from linz_logger import get_log
 

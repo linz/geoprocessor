@@ -1,4 +1,4 @@
-from geoprocessor_pointcloud.stac.classification import ASPRS_CLASSES, get_classification_classes
+from geoprocessor_pointcloud.classification import ASPRS_CLASSES, get_classification_classes
 
 
 def test_classes_are_sorted_by_code_with_their_point_count() -> None:
