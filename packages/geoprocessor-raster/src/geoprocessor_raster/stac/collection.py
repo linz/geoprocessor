@@ -5,10 +5,9 @@ from typing import Any
 
 import ulid
 from geoprocessor_common.data_type import DataType
-from geoprocessor_common.datetimes import format_rfc_3339_datetime_string, parse_rfc_3339_datetime
 from geoprocessor_common.files import checksum
 from geoprocessor_common.files.files_helper import ContentType
-from geoprocessor_common.files.fs import NoSuchFileError, exists, read, write
+from geoprocessor_common.files.fs import exists, read, write
 from geoprocessor_raster.stac.capture_area import generate_capture_area
 from geoprocessor_raster.stac.collection_context import CollectionContext
 from geoprocessor_raster.stac.constants import (
@@ -20,11 +19,8 @@ from geoprocessor_raster.stac.constants import (
     NEAR_INFRARED_AERIAL_PHOTOS,
     NEAR_INFRARED_SATELLITE_IMAGERY,
 )
+from geoprocessor_stac.base_collection import STACCollection
 from geoprocessor_stac.json_codec import dict_to_json_bytes
-from geoprocessor_stac.link import Link, Relation
-from geoprocessor_stac.provider import Provider
-from geoprocessor_stac.util.STAC_VERSION import STAC_VERSION
-from geoprocessor_stac.util.media_type import StacMediaType
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from linz_logger import get_log
 from shapely import to_geojson
@@ -37,21 +33,15 @@ NEAR_INFRARED_CATEGORIES = {
     NEAR_INFRARED_SATELLITE_IMAGERY,
 }
 UINT16_CATEGORIES = {*NEAR_INFRARED_CATEGORIES, INTENSITY}
-COLLECTION_FILE_NAME = "collection.json"
 CAPTURE_AREA_FILE_NAME = "capture-area.geojson"
 CAPTURE_DATES_FILE_NAME = "capture-dates.geojson"
 WARN_NO_PUBLISHED_CAPTURE_AREA = "no_published_capture_area"
 
 
-class ImageryCollection:  # pylint: disable=too-many-instance-attributes
-    stac: dict[str, Any]
+class ImageryCollection(STACCollection):
     gsd: Decimal
-    domain: str
-    data_type: DataType
     capture_area: dict[str, Any] | None = None
     publish_capture_area = True
-    published_location: str | None = None
-    add_title_suffix: bool = True
 
     def __init__(
         self,
@@ -61,35 +51,26 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
     ) -> None:
         if not context.collection_id:
             context.collection_id = str(ulid.ULID())
+        super().__init__(
+            context.collection_id,
+            created_datetime,
+            updated_datetime,
+            fields={
+                "linz:lifecycle": context.lifecycle,
+                "linz:geospatial_category": context.category,
+                "linz:region": context.region,
+                "linz:security_classification": "unclassified",
+                "linz:slug": context.linz_slug,
+                "gsd": float(context.gsd),
+            },
+        )
 
         self.gsd = context.gsd
-        self.domain = context.domain
-        self.data_type = context.data_type
-        self.add_title_suffix = context.add_title_suffix
-
-        self.stac = {
-            "type": "Collection",
-            "stac_version": STAC_VERSION,
-            "id": context.collection_id,
-            "title": "",
-            "description": "",
-            "license": "CC-BY-4.0",
-            "links": [{"rel": "self", "href": "./collection.json", "type": "application/json"}],
-            "providers": [],
-            "linz:lifecycle": context.lifecycle,
-            "linz:geospatial_category": context.category,
-            "linz:region": context.region,
-            "linz:security_classification": "unclassified",
-            "linz:slug": context.linz_slug,
-            "gsd": float(context.gsd),
-            "created": created_datetime,
-            "updated": updated_datetime,
-        }
 
         # Only include data_type for `UINT16` categories that stay 16-bit (near-infrared imagery and intensity),
         # other `UINT16` sources are rescaled to 8-bit (WEBP)
-        if self.data_type == DataType.UINT16 and context.category in UINT16_CATEGORIES:
-            self.stac["data_type"] = self.data_type.value
+        if context.data_type == DataType.UINT16 and context.category in UINT16_CATEGORIES:
+            self.stac["data_type"] = context.data_type.value
 
         # Optional metadata - if not provided, the field will not be added to the Collection
         if event_name := context.event_name:
@@ -112,13 +93,9 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         Returns:
             The ImageryCollection loaded from the file.
         """
-        file_content = read(path)
-        stac_from_file = json.loads(file_content.decode("UTF-8"))
-        collection = cls.__new__(cls)
-        collection.stac = stac_from_file
-        collection.published_location = os.path.dirname(path)
+        collection = super().from_file(path)
         if load_capture_area:
-            capture_area_path = os.path.join(collection.published_location, CAPTURE_AREA_FILE_NAME)
+            capture_area_path = os.path.join(os.path.dirname(path), CAPTURE_AREA_FILE_NAME)
             # Some published datasets may not have a capture-area.geojson file (TDE-988)
             if exists(capture_area_path):
                 collection.capture_area = json.loads(read(capture_area_path))
@@ -167,9 +144,6 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
 
         self.stac["updated"] = updated_datetime
         self.gsd = context.gsd
-        self.data_type = context.data_type
-        self.domain = context.domain
-        self.add_title_suffix = context.add_title_suffix
 
     def add_capture_area(
         self, polygons: list[BaseGeometry], target: str, description: str, artifact_target: str = "/tmp"
@@ -221,10 +195,7 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         # Save `capture-area.geojson` as artifact for Argo UI
         write(os.path.join(artifact_target, CAPTURE_AREA_FILE_NAME), capture_area_content)
 
-        self.stac["stac_extensions"] = self.stac.get("stac_extensions", [])
-
-        if StacExtensions.file.value not in self.stac["stac_extensions"]:
-            self.stac["stac_extensions"].append(StacExtensions.file.value)
+        self.add_extension(StacExtensions.file.value)
 
     def add_capture_dates(self, source_directory: str) -> None:
         """Add the capture dates metadata file for the National 1m DEM dataset.
@@ -248,38 +219,6 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
             "file:size": len(capture_dates_content),
         }
         self.stac.setdefault("assets", {})["capture_dates"] = capture_dates
-
-    def add_item(self, item: dict[Any, Any]) -> None:
-        """Add an `Item` to the `links` of the `Collection`.
-        Update the spatial and temporal extent of the `Collection` based on the `Item` bounding box and datetime.
-
-        Args:
-            item: STAC Item to add
-        """
-        item_self_link = next((feat for feat in item["links"] if feat["rel"] == "self"), None)
-        if item_self_link:
-            self.stac["links"].append(
-                Link(
-                    path=item_self_link["href"],
-                    rel=Relation.ITEM,
-                    media_type=StacMediaType.GEOJSON,
-                    file_content=dict_to_json_bytes(item),
-                ).stac
-            )
-
-            self.update_temporal_extent(item["properties"]["start_datetime"], item["properties"]["end_datetime"])
-            self.update_spatial_extent(item["bbox"])
-
-    def add_providers(self, providers: list[Provider]) -> None:
-        """Add a list of Providers to the existing list of `providers` of the Collection.
-        The provider roles are sorted alphabetically.
-
-        Args:
-            providers: a list of `Provider` objects
-        """
-        for p in providers:
-            p["roles"] = sorted(p["roles"])
-            self.stac["providers"].append(p)
 
     @staticmethod
     def is_basemaps_link(link: dict[str, Any]) -> bool:
@@ -334,111 +273,7 @@ class ImageryCollection:  # pylint: disable=too-many-instance-attributes
         ]
         self.stac["links"] = links
 
-        self.stac["stac_extensions"] = self.stac.get("stac_extensions", [])
-
-        if StacExtensions.web_map_links.value not in self.stac["stac_extensions"]:
-            self.stac["stac_extensions"].append(StacExtensions.web_map_links.value)
-
-    def update_spatial_extent(self, item_bbox: list[float]) -> None:
-        """Update (if needed) the Collection spatial extent from a bounding box.
-
-        Args:
-            item_bbox: bounding box of an item added to the Collection
-        """
-        if not self.stac.get("extent", {}).get("spatial", {}).get("bbox"):
-            self.update_extent(bbox=item_bbox)
-            return
-
-        bbox = self.stac["extent"]["spatial"]["bbox"][0]
-
-        min_x = min(bbox[0], bbox[2], item_bbox[0], item_bbox[2])
-        min_y = min(bbox[1], bbox[3], item_bbox[1], item_bbox[3])
-        max_x = max(bbox[0], bbox[2], item_bbox[0], item_bbox[2])
-        max_y = max(bbox[1], bbox[3], item_bbox[1], item_bbox[3])
-
-        self.update_extent(bbox=[min_x, min_y, max_x, max_y])
-
-    def update_temporal_extent(self, item_start_datetime: str, item_end_datetime: str) -> None:
-        """Update (if needed) the temporal extent of the collection.
-
-        Args:
-            item_start_datetime: start date of an item added to the Collection
-            item_end_datetime: end date of an item added to the Collection
-        """
-        if not self.stac.get("extent", {}).get("temporal", {}).get("interval"):
-            self.update_extent(interval=[item_start_datetime, item_end_datetime])
-            return
-
-        interval = self.stac["extent"]["temporal"]["interval"][0]
-
-        item_start = parse_rfc_3339_datetime(item_start_datetime)
-        item_end = parse_rfc_3339_datetime(item_end_datetime)
-
-        collection_datetimes = []
-        for date in interval:
-            collection_datetimes.append(parse_rfc_3339_datetime(date))
-
-        start_datetime = min(collection_datetimes[0], collection_datetimes[1], item_start)
-        end_datetime = max(collection_datetimes[0], collection_datetimes[1], item_end)
-
-        self.update_extent(
-            interval=[
-                format_rfc_3339_datetime_string(start_datetime),
-                format_rfc_3339_datetime_string(end_datetime),
-            ]
-        )
-
-    def update_extent(self, bbox: list[float] | None = None, interval: list[str] | None = None) -> None:
-        """Update an extent of the Collection whereas it's spatial or temporal.
-
-        Args:
-            bbox: bounding box. Defaults to None.
-            interval: datetime interval. Defaults to None.
-        """
-        if "extent" not in self.stac:
-            self.reset_extent()
-        if bbox:
-            self.stac["extent"]["spatial"]["bbox"] = [bbox]
-        if interval:
-            self.stac["extent"]["temporal"]["interval"] = [interval]
-
-    def reset_extent(self) -> None:
-        """Reset the spatial and temporal extents of the Collection."""
-        self.stac.setdefault("extent", {}).setdefault("spatial", {})["bbox"] = None
-        self.stac.setdefault("extent", {}).setdefault("temporal", {})["interval"] = None
-
-    def get_items_stac(self) -> list[dict[str, Any]]:
-        """Get the STAC Items content from the Collection links.
-
-        Returns:
-            a list of STAC Item contents
-        """
-        if not self.published_location:
-            get_log().info("Collection is not published: no STAC Item to load.")
-            return []
-        items_stac = []
-        for link in self.stac.get("links", []):
-            if link["rel"] != Relation.ITEM:
-                continue
-            item_path = os.path.join(self.published_location, os.path.basename(link["href"]))
-            if not exists(item_path):
-                get_log().error(f"STAC Item not found: {item_path}")
-                raise NoSuchFileError(item_path)
-            existing_item_stac = json.loads(read(item_path))
-            items_stac.append(existing_item_stac)
-        return items_stac
-
-    def reset_items(self) -> None:
-        """Reset the STAC Item links list in the Collection links."""
-        self.stac["links"] = [link for link in self.stac["links"] if link.get("rel") != "item"]
-
-    def write_to(self, destination: str) -> None:
-        """Write the Collection in JSON format to the specified `destination`.
-
-        Args:
-            destination: path of the destination
-        """
-        write(destination, dict_to_json_bytes(self.stac), content_type=ContentType.JSON.value)
+        self.add_extension(StacExtensions.web_map_links.value)
 
     def remove_item_geometry_from_capture_area(self, item: dict[str, Any]) -> None:
         """Remove the geometry of an Item from the capture area of the Collection.

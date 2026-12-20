@@ -1,13 +1,13 @@
 import json
 import os
-from typing import Any
+from typing import Any, cast
 
 from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import get_file_name_from_path
 from geoprocessor_common.files.fs import NoSuchFileError, read
 from geoprocessor_common.geometry import BoundingBox, GeojsonPolygon
 from geoprocessor_raster.stac.capture_area import get_capture_area_description
-from geoprocessor_raster.stac.collection import COLLECTION_FILE_NAME, ImageryCollection
+from geoprocessor_raster.stac.collection import ImageryCollection
 from geoprocessor_raster.stac.collection_context import CollectionContext
 from geoprocessor_raster.stac.constants import BASEMAPS_CATEGORIES
 from geoprocessor_raster.stac.item import (
@@ -17,6 +17,8 @@ from geoprocessor_raster.stac.item import (
     STACProcessingPackage,
 )
 from geoprocessor_raster.stac.title_description import make_description, make_title
+from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, merge_items_for_resupply
+from geoprocessor_stac.base_item import create_processing, get_commit_url
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.util.media_type import StacMediaType
 from linz_logger import get_log
@@ -24,6 +26,7 @@ from shapely.geometry.base import BaseGeometry
 
 
 # pylint: disable=too-many-positional-arguments
+# pylint: disable=too-many-locals
 def create_collection(
     collection_context: CollectionContext,
     current_datetime: str,
@@ -68,7 +71,10 @@ def create_collection(
         collection.update(collection_context, current_datetime)
         if not collection_context.delete_existing_items:
             published_items = collection.get_items_stac()
-            stac_items = merge_item_list_for_resupply(collection, published_items, stac_items)
+            supplied_ids = {item["id"] for item in stac_items}
+            for replaced in (item for item in published_items if item["id"] in supplied_ids):
+                collection.remove_item_geometry_from_capture_area(replaced)
+            stac_items = merge_items_for_resupply(published_items, stac_items)
         # Remove all Item links
         collection.reset_items()
         # Empty extents so they can be recalculated
@@ -106,48 +112,6 @@ def create_collection(
         collection.add_basemaps_links()
 
     return collection
-
-
-def get_items_to_replace(supplied_items: list[dict[str, Any]], published_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Get the items that need to be replaced in the published Collection.
-
-    Args:
-        supplied_items: Items that have been supplied
-        published_items: Items already published
-
-    Returns:
-        a list of Items to replace
-    """
-    published_items_dict = {item["id"]: item for item in published_items}
-    items_to_replace = [
-        published_items_dict[supplied_item["id"]]
-        for supplied_item in supplied_items
-        if supplied_item["id"] in published_items_dict
-    ]
-    return items_to_replace
-
-
-def merge_item_list_for_resupply(
-    collection: ImageryCollection, published_items: list[dict[str, Any]], supplied_items: list[dict[str, Any]]
-) -> list[dict[str, Any]]:
-    """Merge the existing Items with the resupply Items into a single list.
-    Prepare the Collection for resupply by removing the Items that need to be replaced.
-
-    Args:
-        collection: a published Collection
-        published_items: already published items of the Collection
-        supplied_items: items that have been supplied
-
-    Returns:
-        merged list of Items to add to the Collection
-    """
-    items_to_replace = get_items_to_replace(supplied_items, published_items)
-
-    for item_to_remove in items_to_replace:
-        collection.remove_item_geometry_from_capture_area(item_to_remove)
-        published_items.remove(item_to_remove)
-
-    return supplied_items + published_items
 
 
 # pylint: disable=too-many-arguments
@@ -245,19 +209,9 @@ def create_or_load_base_item(
         get_log().debug("checksum_not_supplied", path=asset_path)
         file_content_checksum = fs.multihash(asset_path)
 
-    if (geoprocessor_hash := os.environ.get("GIT_HASH")) is not None:
-        commit_url = f"https://github.com/linz/geoprocessor/commit/{geoprocessor_hash}"
-    else:
-        commit_url = "GIT_HASH not specified"
-
-    processing_version = os.environ.get("GIT_VERSION", "GIT_VERSION not specified")
-
-    stac_processing = STACProcessing(
-        **{
-            "processing:datetime": current_datetime,
-            "processing:software": processing_package.to_stac_software(commit_url),
-            "processing:version": processing_version,
-        }
+    stac_processing = cast(
+        STACProcessing,
+        create_processing(processing_package.to_stac_software(get_commit_url()), current_datetime),
     )
 
     if odr_url:
