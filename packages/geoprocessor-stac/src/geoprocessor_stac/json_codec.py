@@ -1,8 +1,9 @@
 import json
+from collections.abc import Mapping
 from typing import Any
 
 
-def dict_to_json_bytes(input_dict: dict[str, Any]) -> bytes:
+def dict_to_json_bytes(input_dict: Mapping[str, Any]) -> bytes:
     """
     Try to convert a `dict` into UTF-8 encoded `bytes` representing a JSON dictionary
 

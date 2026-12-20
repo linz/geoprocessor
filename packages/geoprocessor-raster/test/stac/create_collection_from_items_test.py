@@ -10,10 +10,11 @@ from geoprocessor_common.files.fs_s3 import write
 from geoprocessor_common.geometry import GeojsonPolygon
 from geoprocessor_raster.stac.collection import ImageryCollection
 from geoprocessor_raster.stac.collection_context import CollectionContext
-from geoprocessor_raster.stac.create_collection_from_items import NoItemsError, create_collection_from_items
+from geoprocessor_raster.stac.create_collection_from_items import create_collection_from_items
 from geoprocessor_raster.stac.item import ImageryItem
 from geoprocessor_raster.testing.generators import any_stac_asset, any_stac_processing
 from geoprocessor_raster.testing.helpers import any_epoch_datetime_string
+from geoprocessor_stac.base_collection import NoItemsError
 from geoprocessor_stac.json_codec import dict_to_json_bytes
 from moto import mock_aws
 from moto.s3.responses import DEFAULT_REGION_NAME
@@ -121,9 +122,9 @@ def test_should_not_add_if_not_item(fake_collection_context: CollectionContext, 
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
-    # Create mocked "existing" Collection
-    existing_collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
-    write("s3://stacfiles/collection.json", dict_to_json_bytes(existing_collection.stac))
+    # A JSON file that is not a STAC Item (a Collection, under another name than collection.json)
+    not_an_item = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
+    write("s3://stacfiles/not-an-item.json", dict_to_json_bytes(not_an_item.stac))
     assert fake_collection_context.collection_id is not None
 
     with raises(NoItemsError):
@@ -134,7 +135,7 @@ def test_should_not_add_if_not_item(fake_collection_context: CollectionContext, 
             current_datetime=any_epoch_datetime_string(),
         )
 
-    assert "skipping: not a STAC item" in capsys.readouterr().out
+    assert "skipping: not a STAC Item" in capsys.readouterr().out
 
 
 @mock_aws

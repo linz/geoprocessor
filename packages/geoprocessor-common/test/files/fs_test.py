@@ -15,6 +15,7 @@ from geoprocessor_common.files.fs import (
     list_file_sizes,
     multihash,
     read,
+    s3_client_for,
     write,
     write_all,
     write_sidecars,
@@ -332,3 +333,12 @@ def test_list_file_sizes_s3_uses_bucket_role_when_denied() -> None:
         assert list_file_sizes("s3://testbucket/dir/") == {"a.tif": 5}
 
     get_session.assert_called_once_with("s3://testbucket/dir/")
+
+
+def test_s3_client_for_a_local_path_is_none() -> None:
+    assert s3_client_for("/tmp/items") is None
+
+
+@mock_aws
+def test_s3_client_for_an_s3_path_is_a_client() -> None:
+    assert s3_client_for("s3://bucket/items") is not None

@@ -1,8 +1,7 @@
 """LINZ wording shared by the STAC Collections of every product (raster and point cloud)."""
 
-from typing import Any
-
 from geoprocessor_common.datetimes import convert_utc_to_nz_datetime, parse_rfc_3339_datetime
+from geoprocessor_stac.base_collection import CollectionDict
 
 HUMAN_READABLE_REGIONS = {
     "antarctica": "Antarctica",
@@ -29,15 +28,17 @@ HUMAN_READABLE_REGIONS = {
     "offshore-islands": "Offshore Islands",
 }
 
+LIFECYCLES = ["under development", "preview", "ongoing", "completed", "deprecated"]
+
 LIFECYCLE_SUFFIXES = {
     "preview": "- Preview",
     "ongoing": "- Draft",
 }
 
 
-def _capture_years(stac: dict[str, Any], used_for: str) -> tuple[int, int]:
+def _capture_years(stac: CollectionDict, used_for: str) -> tuple[int, int]:
     """Get the start and end year of the Collection, in New Zealand time."""
-    temporal_extent = stac.get("extent", {}).get("temporal", {}).get("interval")
+    temporal_extent = extent["temporal"]["interval"] if (extent := stac.get("extent")) else None
     if not temporal_extent:
         raise ValueError(f"temporal extent must be set before capturing years for {used_for}")
     start_year = convert_utc_to_nz_datetime(parse_rfc_3339_datetime(temporal_extent[0][0])).year

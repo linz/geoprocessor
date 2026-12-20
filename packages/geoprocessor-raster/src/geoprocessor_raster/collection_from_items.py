@@ -1,14 +1,12 @@
 import argparse
-from datetime import datetime, timezone
 
 from geoprocessor_common.cli.cli_helper import coalesce_multi_single, empty_str_to_false, str_to_bool, str_to_gsd
 from geoprocessor_common.cli.common_args import CommonArgumentParser
 from geoprocessor_common.data_type import DataType
-from geoprocessor_common.datetimes import RFC_3339_DATETIME_FORMAT
 from geoprocessor_raster.stac.collection_context import CollectionContext
 from geoprocessor_raster.stac.constants import DATA_CATEGORIES, DATA_DOMAINS, LAND
 from geoprocessor_raster.stac.create_collection_from_items import create_collection_from_items
-from geoprocessor_stac.linz_wording import HUMAN_READABLE_REGIONS
+from geoprocessor_stac.cli import add_collection_arguments
 
 
 def get_args_parser() -> CommonArgumentParser:
@@ -18,14 +16,7 @@ def get_args_parser() -> CommonArgumentParser:
             "Generate a capture-area file if footprint files are present."
         )
     )
-    parser.add_argument("--uri", dest="uri", help="s3 path to items and collection.json write location", required=True)
-    parser.add_argument("--collection-id", dest="collection_id", help="Collection ID", required=True)
-    parser.add_argument(
-        "--odr-url",
-        dest="odr_url",
-        help="The path of the published dataset. Example: 's3://nz-imagery/wellington/porirua_2024_0.1m/rgb/2193/'",
-        required=False,
-    )
+    add_collection_arguments(parser)
     parser.add_argument(
         "--category",
         dest="category",
@@ -40,13 +31,6 @@ def get_args_parser() -> CommonArgumentParser:
         default=LAND,
         choices=DATA_DOMAINS.keys(),
     )
-    parser.add_argument(
-        "--region",
-        dest="region",
-        help="Region of Dataset",
-        required=True,
-        choices=HUMAN_READABLE_REGIONS.keys(),
-    )
     parser.add_argument("--gsd", dest="gsd", help="GSD of imagery Dataset, for example 0.3", type=str_to_gsd, required=True)
     parser.add_argument(
         "--data-type",
@@ -56,13 +40,6 @@ def get_args_parser() -> CommonArgumentParser:
         type=str,
         required=True,
     )
-    parser.add_argument(
-        "--geographic-description",
-        dest="geographic_description",
-        help="Optional Geographic Description of dataset, e.g. Hutt City",
-        type=str,
-        required=False,
-    )
     parser.add_argument("--event", dest="event", help="Event name if applicable", type=str, required=False)
     parser.add_argument(
         "--historic-survey-number",
@@ -71,32 +48,6 @@ def get_args_parser() -> CommonArgumentParser:
         type=str,
         required=False,
     )
-    parser.add_argument(
-        "--lifecycle",
-        dest="lifecycle",
-        help="Designating dataset status",
-        required=True,
-        choices=["under development", "preview", "ongoing", "completed", "deprecated"],
-    )
-    parser.add_argument(
-        "--linz-slug",
-        dest="linz_slug",
-        help="linz:slug attribute for this dataset. E.g. bay-of-plenty_2018-2019_0.1m",
-        type=str,
-        required=True,
-    )
-    parser.add_argument(
-        "--producer",
-        dest="producer",
-        help="Imagery producer. Ignored if --producer-list passed with a semicolon delimited list.",
-    )
-    parser.add_argument("--producer-list", dest="producer_list", help="Semicolon delimited list of imagery producers")
-    parser.add_argument(
-        "--licensor",
-        dest="licensor",
-        help="Imagery licensor. Ignored if --licensor-list passed with a semicolon delimited list.",
-    )
-    parser.add_argument("--licensor-list", dest="licensor_list", help="Semicolon delimited list of imagery licensors")
     parser.add_argument(
         "--concurrency", dest="concurrency", help="The number of files to limit concurrent reads", required=True, type=int
     )
@@ -120,24 +71,6 @@ def get_args_parser() -> CommonArgumentParser:
         help="Keep the title of the existing Collection as is.",
         type=str_to_bool,
         required=False,
-    )
-    parser.add_argument(
-        "--delete-all-existing-items",
-        dest="delete_all_existing_items",
-        help="Delete all existing Items in the collection before adding new Items. "
-        "To use in the case of re-creating an existing dataset.",
-        type=str_to_bool,
-        required=False,
-    )
-    parser.add_argument(
-        "--current-datetime",
-        dest="current_datetime",
-        help=(
-            "The datetime to be used as current datetime in the metadata. "
-            "Format: RFC 3339 UTC datetime, `YYYY-MM-DDThh:mm:ssZ`."
-        ),
-        required=False,
-        default=datetime.now(timezone.utc).strftime(RFC_3339_DATETIME_FORMAT),
     )
     parser.add_argument(
         "--supplied-capture-area",
@@ -165,6 +98,7 @@ def get_args_parser() -> CommonArgumentParser:
         default=False,
         type=str_to_bool,
     )
+
     return parser
 
 

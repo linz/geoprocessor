@@ -2,8 +2,14 @@ import json
 import os
 
 import pytest
+from _pytest.capture import CaptureFixture
 from geoprocessor_common.files.fs import NoSuchFileError
-from geoprocessor_stac.base_collection import STACCollection, load_collection_for_resupply, merge_items_for_resupply
+from geoprocessor_stac.base_collection import (
+    STACCollection,
+    load_collection_for_resupply,
+    merge_items_for_resupply,
+    warn_if_delete_existing_items_is_ignored,
+)
 from geoprocessor_stac.base_item import STACItem
 from geoprocessor_stac.provider import ProviderRole
 from geoprocessor_stac.util.stac_extensions import StacExtensions
@@ -14,8 +20,9 @@ NOW = "2026-12-10T00:00:00Z"
 def make_item(id_: str, start: str, end: str, bbox: list[float]) -> dict[str, object]:
     item = STACItem(id_, NOW)
     item.update_datetime(start, end)
-    item.stac["bbox"] = bbox
-    return item.stac
+    stac: dict[str, object] = {**item.stac}
+    stac["bbox"] = bbox
+    return stac
 
 
 def test_new_collection_is_blank_with_a_self_link() -> None:
@@ -124,7 +131,7 @@ def test_get_items_stac_of_an_unpublished_collection_is_empty() -> None:
 def test_load_collection_for_resupply_keeps_id_and_created(tmp_path: str) -> None:
     STACCollection("01HQ", NOW).write_to(os.path.join(tmp_path, "collection.json"))
 
-    loaded = load_collection_for_resupply(str(tmp_path), "01HQ", "2027-01-01T00:00:00Z")
+    loaded = load_collection_for_resupply(str(tmp_path), "01HQ", "2027-01-01T00:00:00Z", from_file=STACCollection.from_file)
 
     assert loaded.stac["id"] == "01HQ"
     assert loaded.stac["created"] == NOW
@@ -135,7 +142,7 @@ def test_load_collection_for_resupply_rejects_another_id(tmp_path: str) -> None:
     STACCollection("01HQ", NOW).write_to(os.path.join(tmp_path, "collection.json"))
 
     with pytest.raises(ValueError, match="input=OTHER != existing=01HQ"):
-        load_collection_for_resupply(str(tmp_path), "OTHER", NOW)
+        load_collection_for_resupply(str(tmp_path), "OTHER", NOW, from_file=STACCollection.from_file)
 
 
 def test_merge_items_for_resupply_replaces_items_with_the_same_id() -> None:
@@ -146,7 +153,28 @@ def test_merge_items_for_resupply_replaces_items_with_the_same_id() -> None:
 
 
 def test_fields_go_before_created_and_updated() -> None:
-    collection = STACCollection("01HQ", NOW, "2025-01-01T00:00:00Z", fields={"linz:slug": "x", "gsd": 0.3})
+    collection = STACCollection("01HQ", NOW, "2025-01-01T00:00:00Z", fields={"linz:slug": "x", "linz:region": "wellington"})
     keys = list(collection.stac)
-    assert keys.index("gsd") < keys.index("created") < keys.index("updated")
+    assert keys.index("linz:region") < keys.index("created") < keys.index("updated")
     assert collection.stac["updated"] == "2025-01-01T00:00:00Z"
+
+
+def test_load_collection_for_resupply_warns_on_slug_mismatch(tmp_path: str, capsys: CaptureFixture[str]) -> None:
+    collection = STACCollection("01HQ", NOW, fields={"linz:slug": "published-slug"})
+    collection.write_to(os.path.join(tmp_path, "collection.json"))
+
+    loaded = load_collection_for_resupply(
+        str(tmp_path), "01HQ", NOW, from_file=STACCollection.from_file, linz_slug="other-slug"
+    )
+
+    assert loaded.stac["linz:slug"] == "published-slug"
+    assert "Collection LINZ slug mismatch" in capsys.readouterr().out
+
+
+def test_warn_if_delete_existing_items_is_ignored(capsys: CaptureFixture[str]) -> None:
+    warn_if_delete_existing_items_is_ignored(True, None)
+    assert "--delete-all-existing-items is ignored" in capsys.readouterr().out
+
+    warn_if_delete_existing_items_is_ignored(True, "s3://nz-imagery/wellington/dataset/")
+    warn_if_delete_existing_items_is_ignored(False, None)
+    assert "--delete-all-existing-items is ignored" not in capsys.readouterr().out

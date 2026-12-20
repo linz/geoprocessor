@@ -7,13 +7,12 @@ import pytest
 from geoprocessor_pointcloud.collection_from_items import main
 from geoprocessor_pointcloud.create_collection import (
     CollectionSettings,
-    NoItemsError,
     create_collection_from_items,
     create_pointcloud_collection,
     make_summaries,
     make_title,
-    read_items,
 )
+from geoprocessor_stac.base_collection import NoItemsError, STACCollection, read_items
 from geoprocessor_stac.base_item import STACItem
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 
@@ -30,18 +29,16 @@ SETTINGS = CollectionSettings(
 
 def make_item(id_: str, count: int, classes: dict[int, int], collection_id: str = "01HQRJ") -> dict[str, Any]:
     item = STACItem(id_, NOW)
-    item.add_asset(
-        "data",
-        {
-            "href": f"./{id_}.copc.laz",
-            "classification:classes": [{"value": value, "name": f"class-{value}", "count": n} for value, n in classes.items()],
-        },
-    )
     item.update_properties({"pc:count": count, "pc:type": "lidar"})
     item.update_datetime("2023-12-31T11:00:00Z", "2024-01-31T11:00:00Z")
     item.update_spatial({"type": "Polygon", "coordinates": []}, (174.7, -41.3, 174.8, -41.2))
     item.add_collection(collection_id)
-    return item.stac
+    stac: dict[str, Any] = {**item.stac}
+    stac["assets"]["data"] = {
+        "href": f"./{id_}.copc.laz",
+        "classification:classes": [{"value": value, "name": f"class-{value}", "count": n} for value, n in classes.items()],
+    }
+    return stac
 
 
 ITEMS = [make_item("BQ31_1000_0101", 300, {2: 200, 6: 100}), make_item("BQ31_1000_0102", 100, {2: 50, 9: 50})]
@@ -124,15 +121,12 @@ def test_no_classification_without_classes() -> None:
     ],
 )
 def test_title(geographic_description: str | None, lifecycle: str, add_title_suffix: bool, end: str, title: str) -> None:
-    stac = {
-        "linz:region": "wellington",
-        "linz:lifecycle": lifecycle,
-        "extent": {"temporal": {"interval": [["2023-12-31T11:00:00Z", end]]}},
-    }
+    collection = STACCollection("01HQRJ", NOW, fields={"linz:region": "wellington", "linz:lifecycle": lifecycle})
+    collection.update_extent(interval=["2023-12-31T11:00:00Z", end])
     if geographic_description:
-        stac["linz:geographic_description"] = geographic_description
+        collection.stac["linz:geographic_description"] = geographic_description
 
-    assert make_title(stac, add_title_suffix) == title
+    assert make_title(collection.stac, add_title_suffix) == title
 
 
 def write_json(path: Path, content: dict[str, Any]) -> None:

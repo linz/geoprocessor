@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Any, cast
+from typing import Any
 
 from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import get_file_name_from_path
@@ -10,14 +10,13 @@ from geoprocessor_raster.stac.capture_area import get_capture_area_description
 from geoprocessor_raster.stac.collection import ImageryCollection
 from geoprocessor_raster.stac.collection_context import CollectionContext
 from geoprocessor_raster.stac.constants import BASEMAPS_CATEGORIES
-from geoprocessor_raster.stac.item import (
-    ImageryItem,
-    STACAsset,
-    STACProcessing,
-    STACProcessingPackage,
-)
+from geoprocessor_raster.stac.item import ImageryItem, STACAsset, STACProcessingPackage
 from geoprocessor_raster.stac.title_description import make_description, make_title
-from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, merge_items_for_resupply
+from geoprocessor_stac.base_collection import (
+    load_collection_for_resupply,
+    merge_items_for_resupply,
+    warn_if_delete_existing_items_is_ignored,
+)
 from geoprocessor_stac.base_item import create_processing, get_commit_url
 from geoprocessor_stac.link import Link, Relation
 from geoprocessor_stac.util.media_type import StacMediaType
@@ -26,7 +25,6 @@ from shapely.geometry.base import BaseGeometry
 
 
 # pylint: disable=too-many-positional-arguments
-# pylint: disable=too-many-locals
 def create_collection(
     collection_context: CollectionContext,
     current_datetime: str,
@@ -54,20 +52,14 @@ def create_collection(
         an ImageryCollection object
     """
     if odr_url:
-        existing_collection_path = os.path.join(odr_url, COLLECTION_FILE_NAME)
-        get_log().info("Retrieving existing Collection", path=existing_collection_path)
         load_existing_capture_area = not (collection_context.delete_existing_items or supplied_capture_area)
-        collection = ImageryCollection.from_file(existing_collection_path, load_existing_capture_area)
-        if collection_context.collection_id != collection.stac["id"]:
-            raise ValueError(
-                f"Collection ID mismatch: input={collection_context.collection_id} != existing={collection.stac['id']}"
-            )
-        if collection_context.linz_slug != collection.stac["linz:slug"]:
-            get_log().warn(
-                f"Collection LINZ slug mismatch: input={collection_context.linz_slug} != "
-                f"existing={collection.stac['linz:slug']}."
-                "Keeping existing Collection linz_slug."
-            )
+        collection = load_collection_for_resupply(
+            odr_url,
+            collection_context.collection_id,
+            current_datetime,
+            linz_slug=collection_context.linz_slug,
+            from_file=lambda path: ImageryCollection.from_file(path, load_existing_capture_area),
+        )
         collection.update(collection_context, current_datetime)
         if not collection_context.delete_existing_items:
             published_items = collection.get_items_stac()
@@ -81,6 +73,7 @@ def create_collection(
         collection.reset_extent()
 
     else:
+        warn_if_delete_existing_items_is_ignored(collection_context.delete_existing_items, odr_url)
         collection = ImageryCollection(
             context=collection_context,
             created_datetime=current_datetime,
@@ -114,8 +107,28 @@ def create_collection(
     return collection
 
 
+def add_derived_from_links(
+    item: ImageryItem, derived_from: list[str], start_datetime: str, end_datetime: str
+) -> tuple[str, str]:
+    """Link the Items this Item is derived from, and widen its dates to cover theirs.
+
+    Returns:
+        the start and end datetime, widened to include the derived Items' dates
+    """
+    for derived in derived_from:
+        derived_item_content = read(derived)
+        derived_stac = json.loads(derived_item_content.decode("UTF-8"))
+        if not start_datetime or derived_stac["properties"]["start_datetime"] < start_datetime:
+            start_datetime = derived_stac["properties"]["start_datetime"]
+        if not end_datetime or derived_stac["properties"]["end_datetime"] > end_datetime:
+            end_datetime = derived_stac["properties"]["end_datetime"]
+        item.add_link(
+            Link(path=derived, rel=Relation.DERIVED_FROM, media_type=StacMediaType.GEOJSON, file_content=derived_item_content)
+        )
+    return start_datetime, end_datetime
+
+
 # pylint: disable=too-many-arguments
-# pylint: disable=too-many-locals
 def create_item(
     asset_path: str,
     start_datetime: str,
@@ -156,21 +169,7 @@ def create_item(
         item.stac["links"] = [link for link in item.stac["links"] if link["rel"] != "derived_from"]
 
     if derived_from is not None:
-        for derived in derived_from:
-            derived_item_content = read(derived)
-            derived_stac = json.loads(derived_item_content.decode("UTF-8"))
-            if not start_datetime or derived_stac["properties"]["start_datetime"] < start_datetime:
-                start_datetime = derived_stac["properties"]["start_datetime"]
-            if not end_datetime or derived_stac["properties"]["end_datetime"] > end_datetime:
-                end_datetime = derived_stac["properties"]["end_datetime"]
-            item.add_link(
-                Link(
-                    path=derived,
-                    rel=Relation.DERIVED_FROM,
-                    media_type=StacMediaType.GEOJSON,
-                    file_content=derived_item_content,
-                )
-            )
+        start_datetime, end_datetime = add_derived_from_links(item, derived_from, start_datetime, end_datetime)
 
     item.update_datetime(start_datetime, end_datetime)
     item.update_spatial(geometry, bbox)
@@ -209,10 +208,7 @@ def create_or_load_base_item(
         get_log().debug("checksum_not_supplied", path=asset_path)
         file_content_checksum = fs.multihash(asset_path)
 
-    stac_processing = cast(
-        STACProcessing,
-        create_processing(processing_package.to_stac_software(get_commit_url()), current_datetime),
-    )
+    stac_processing = create_processing(processing_package.to_stac_software(get_commit_url()), current_datetime)
 
     if odr_url:
         try:
