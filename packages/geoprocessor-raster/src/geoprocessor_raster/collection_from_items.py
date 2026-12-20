@@ -6,8 +6,9 @@ from geoprocessor_common.cli.common_args import CommonArgumentParser
 from geoprocessor_common.data_type import DataType
 from geoprocessor_common.datetimes import RFC_3339_DATETIME_FORMAT
 from geoprocessor_raster.stac.collection_context import CollectionContext
-from geoprocessor_raster.stac.constants import DATA_CATEGORIES, DATA_DOMAINS, HUMAN_READABLE_REGIONS, LAND
+from geoprocessor_raster.stac.constants import DATA_CATEGORIES, DATA_DOMAINS, LAND
 from geoprocessor_raster.stac.create_collection_from_items import create_collection_from_items
+from geoprocessor_stac.linz_wording import HUMAN_READABLE_REGIONS
 
 
 def get_args_parser() -> CommonArgumentParser:

@@ -9,6 +9,7 @@ description = "STAC utilities for LINZ geoprocessor workflows"
 requires-python = "~=3.15.2"
 dependencies = [
     "geoprocessor-common",
+    "linz-logger>=0.13.1",
 ]
 
 [dependency-groups]
