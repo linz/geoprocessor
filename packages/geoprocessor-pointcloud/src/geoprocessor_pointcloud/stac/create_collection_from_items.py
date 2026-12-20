@@ -1,8 +1,8 @@
 import os
 
-from geoprocessor_pointcloud.collection import PointCloudCollection
-from geoprocessor_pointcloud.collection_context import CollectionSettings
-from geoprocessor_pointcloud.create_collection import create_pointcloud_collection
+from geoprocessor_pointcloud.stac.collection import PointCloudCollection
+from geoprocessor_pointcloud.stac.collection_context import CollectionSettings
+from geoprocessor_pointcloud.stac.create_collection import create_pointcloud_collection
 from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, NoItemsError, read_items
 from linz_logger import get_log
 

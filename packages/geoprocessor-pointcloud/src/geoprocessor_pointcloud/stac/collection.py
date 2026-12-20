@@ -1,7 +1,7 @@
 from collections import Counter
 from typing import Any, NotRequired
 
-from geoprocessor_pointcloud.classification import get_classification_classes
+from geoprocessor_pointcloud.stac.classification import get_classification_classes
 from geoprocessor_stac.base_collection import CollectionDict, STACCollection
 
 
