@@ -30,9 +30,10 @@ POINT_CLOUD = "point-cloud"
 
 @dataclass(kw_only=True)
 class CollectionSettings(BaseCollectionSettings):
-    """What the user tells us about a point cloud dataset, to describe it in its Collection."""
+    """What the user tells us about a point cloud dataset, to describe it in its Collection.
 
-    collection_id: str
+    Every field, `collection_id` included, comes from `BaseCollectionSettings`.
+    """
 
 
 class PointCloudCollectionDict(CollectionDict):

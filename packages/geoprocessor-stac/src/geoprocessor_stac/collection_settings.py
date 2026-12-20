@@ -7,6 +7,8 @@ from geoprocessor_stac.provider import Provider, ProviderRole, merge_provider_ro
 class BaseCollectionSettings:  # pylint: disable=too-many-instance-attributes
     """What the user tells us about a dataset, shared by raster and point cloud Collections."""
 
+    collection_id: str
+    """the STAC Collection `id`, given with `--collection-id`"""
     region: str
     """`linz:region`, e.g. "wellington", see `HUMAN_READABLE_REGIONS`"""
     lifecycle: str

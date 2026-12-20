@@ -53,8 +53,6 @@ def create_collection(
     """
     if odr_url:
         load_existing_capture_area = not (collection_context.delete_existing_items or supplied_capture_area)
-        if not collection_context.collection_id:
-            raise ValueError("a collection_id is needed to re-supply a published Collection")
         collection = load_collection_for_resupply(
             odr_url,
             collection_context.collection_id,

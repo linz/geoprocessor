@@ -74,8 +74,6 @@ def create_collection_from_items(
     """
     start_time = time_in_ms()
     collection_id = collection_context.collection_id
-    if not collection_id:
-        raise ValueError("a collection_id is needed to find the Collection's Items")
 
     if collection_context.add_capture_dates:
         supplied_capture_area = os.path.join(uri, CAPTURE_DATES_FILE_NAME)

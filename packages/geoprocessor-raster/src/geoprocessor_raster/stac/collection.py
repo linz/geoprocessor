@@ -3,7 +3,6 @@ import os
 from decimal import Decimal
 from typing import Any, NotRequired, TypedDict
 
-import ulid
 from geoprocessor_common.data_type import DataType
 from geoprocessor_common.files import checksum
 from geoprocessor_common.files.files_helper import ContentType
@@ -82,8 +81,6 @@ class ImageryCollection(STACCollection):
         created_datetime: str,
         updated_datetime: str,
     ) -> None:
-        if not context.collection_id:
-            context.collection_id = str(ulid.ULID())
         fields: ImageryCollectionFields = {
             "linz:lifecycle": context.lifecycle,
             "linz:geospatial_category": context.category,
