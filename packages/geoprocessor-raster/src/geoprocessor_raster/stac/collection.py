@@ -8,7 +8,7 @@ from geoprocessor_common.files import checksum
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_common.files.fs import exists, read, write
 from geoprocessor_raster.stac.capture_area import generate_capture_area
-from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from geoprocessor_raster.stac.constants import (
     ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS,
     BASEMAPS_API_KEY,
@@ -77,7 +77,7 @@ class ImageryCollection(STACCollection):
 
     def __init__(
         self,
-        context: CollectionContext,
+        context: RasterCollectionSettings,
         created_datetime: str,
         updated_datetime: str,
     ) -> None:
@@ -129,7 +129,7 @@ class ImageryCollection(STACCollection):
                 collection.publish_capture_area = False
         return collection
 
-    def update(self, context: CollectionContext, updated_datetime: str) -> None:
+    def update(self, context: RasterCollectionSettings, updated_datetime: str) -> None:
         """Update the Collection with new metadata.
 
         Args:

@@ -6,7 +6,7 @@ from geoprocessor_stac.collection_settings import BaseCollectionSettings
 
 
 @dataclass(kw_only=True)
-class CollectionContext(BaseCollectionSettings):  # pylint: disable=too-many-instance-attributes
+class RasterCollectionSettings(BaseCollectionSettings):  # pylint: disable=too-many-instance-attributes
     """Contextual data and options used to create or update a raster STAC Collection.
 
     The fields shared with point cloud (collection_id, region, lifecycle, linz_slug, producers, licensors,

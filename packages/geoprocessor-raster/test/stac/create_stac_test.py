@@ -8,7 +8,7 @@ from unittest.mock import patch
 from data_dir import DATA_DIR
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string
 from geoprocessor_raster.stac.collection import ImageryCollection
-from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from geoprocessor_raster.stac.constants import BASEMAPS_API_KEY
 from geoprocessor_raster.stac.create_collection import create_collection
 from geoprocessor_raster.stac.create_item import create_item
@@ -266,7 +266,7 @@ def test_create_item_with_derived_from_datetimes(tmp_path: Path) -> None:
     assert item.stac["properties"]["end_datetime"] == "2024-09-02T12:00:00Z"
 
 
-def test_create_collection(fake_collection_context: CollectionContext, subtests: SubTests) -> None:
+def test_create_collection(fake_collection_context: RasterCollectionSettings, subtests: SubTests) -> None:
     current_datetime = any_epoch_datetime_string()
     fake_item = {
         "type": "Feature",
@@ -295,7 +295,7 @@ def test_create_collection(fake_collection_context: CollectionContext, subtests:
 
 
 def test_create_collection_no_basemaps_links_for_excluded_category(
-    fake_collection_context: CollectionContext, subtests: SubTests
+    fake_collection_context: RasterCollectionSettings, subtests: SubTests
 ) -> None:
     fake_collection_context.category = "near-infrared-aerial-photos"
     current_datetime = any_epoch_datetime_string()
@@ -322,7 +322,7 @@ def test_create_collection_no_basemaps_links_for_excluded_category(
         assert StacExtensions.web_map_links.value not in collection.stac.get("stac_extensions", [])
 
 
-def test_create_collection_adds_basemaps_links(fake_collection_context: CollectionContext) -> None:
+def test_create_collection_adds_basemaps_links(fake_collection_context: RasterCollectionSettings) -> None:
     fake_collection_context.linz_slug = "christchurch_2025_0.075m"
     fake_item = {
         "type": "Feature",
@@ -377,7 +377,7 @@ def test_create_collection_adds_basemaps_links(fake_collection_context: Collecti
 
 
 def test_create_collection_resupply(
-    fake_collection_context: CollectionContext,
+    fake_collection_context: RasterCollectionSettings,
     subtests: SubTests,
     tmp_path: Path,
 ) -> None:
@@ -429,7 +429,7 @@ def test_create_collection_resupply(
 
 
 def test_create_collection_resupply_add_items(
-    fake_collection_context: CollectionContext,
+    fake_collection_context: RasterCollectionSettings,
     subtests: SubTests,
     tmp_path: Path,
 ) -> None:
@@ -517,7 +517,7 @@ def test_create_collection_resupply_add_items(
 
 
 def test_create_collection_resupply_delete_existing_items(
-    fake_collection_context: CollectionContext,
+    fake_collection_context: RasterCollectionSettings,
     subtests: SubTests,
     tmp_path: Path,
 ) -> None:
@@ -609,7 +609,7 @@ def test_create_collection_resupply_delete_existing_items(
 
 
 def test_create_collection_resupply_keep_desc_title(
-    fake_collection_context: CollectionContext,
+    fake_collection_context: RasterCollectionSettings,
     tmp_path: Path,
 ) -> None:
     created_datetime = any_epoch_datetime()
@@ -660,7 +660,7 @@ def test_create_collection_resupply_keep_desc_title(
     assert collection.stac["title"] == existing_collection_content["title"]
 
 
-def test_create_collection_new_keep_desc_title(fake_collection_context: CollectionContext) -> None:
+def test_create_collection_new_keep_desc_title(fake_collection_context: RasterCollectionSettings) -> None:
     current_datetime = any_epoch_datetime_string()
     fake_item = {
         "type": "Feature",

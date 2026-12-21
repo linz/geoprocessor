@@ -1,7 +1,7 @@
 from typing import Any
 
 from geoprocessor_pointcloud.stac.collection import PointCloudCollection, make_summaries
-from geoprocessor_pointcloud.stac.collection_context import CollectionSettings
+from geoprocessor_pointcloud.stac.collection_context import PointCloudCollectionSettings
 from geoprocessor_pointcloud.stac.constants import POINT_CLOUD
 from geoprocessor_pointcloud.stac.title_description import make_description, make_title
 from geoprocessor_stac.base_collection import (
@@ -13,7 +13,7 @@ from geoprocessor_stac.util.stac_extensions import StacExtensions
 
 
 def create_collection(
-    items: list[dict[str, Any]], settings: CollectionSettings, current_datetime: str, odr_url: str | None = None
+    items: list[dict[str, Any]], settings: PointCloudCollectionSettings, current_datetime: str, odr_url: str | None = None
 ) -> PointCloudCollection:
     """Create the STAC Collection of a point cloud dataset from its Items.
 

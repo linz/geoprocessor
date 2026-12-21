@@ -2,7 +2,7 @@ from typing import Any
 
 from geoprocessor_raster.stac.capture_area import get_capture_area_description
 from geoprocessor_raster.stac.collection import ImageryCollection
-from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from geoprocessor_raster.stac.constants import BASEMAPS_CATEGORIES
 from geoprocessor_raster.stac.title_description import make_description, make_title
 from geoprocessor_stac.base_collection import (
@@ -16,7 +16,7 @@ from shapely.geometry.base import BaseGeometry
 
 # pylint: disable=too-many-positional-arguments
 def create_collection(
-    collection_context: CollectionContext,
+    collection_context: RasterCollectionSettings,
     current_datetime: str,
     stac_items: list[dict[Any, Any]],
     item_polygons: list[BaseGeometry],

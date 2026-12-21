@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from geoprocessor_pointcloud.collection_from_items import main
 from geoprocessor_pointcloud.stac.collection import make_summaries
-from geoprocessor_pointcloud.stac.collection_context import CollectionSettings
+from geoprocessor_pointcloud.stac.collection_context import PointCloudCollectionSettings
 from geoprocessor_pointcloud.stac.create_collection import create_collection
 from geoprocessor_pointcloud.stac.create_collection_from_items import create_collection_from_items
 from geoprocessor_pointcloud.stac.title_description import make_title
@@ -15,7 +15,7 @@ from geoprocessor_stac.base_item import STACItem
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 
 NOW = "2026-12-14T00:00:00Z"
-SETTINGS = CollectionSettings(
+SETTINGS = PointCloudCollectionSettings(
     collection_id="01HQRJ",
     region="wellington",
     lifecycle="completed",
@@ -188,7 +188,7 @@ def test_command_writes_the_collection_next_to_the_items(tmp_path: Path) -> None
     ]
 
 
-def publish(folder: Path, items: list[dict[str, Any]], settings: CollectionSettings = SETTINGS) -> None:
+def publish(folder: Path, items: list[dict[str, Any]], settings: PointCloudCollectionSettings = SETTINGS) -> None:
     """A published dataset: its Items and their Collection, created on 2025-01-01."""
     folder.mkdir()
     for item in items:

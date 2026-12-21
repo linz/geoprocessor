@@ -9,7 +9,7 @@ from boto3 import client
 from geoprocessor_common.files.fs_s3 import write
 from geoprocessor_common.geometry import GeojsonPolygon
 from geoprocessor_raster.stac.collection import ImageryCollection
-from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from geoprocessor_raster.stac.create_collection_from_items import create_collection_from_items
 from geoprocessor_raster.stac.item import ImageryItem
 from geoprocessor_raster.testing.generators import any_stac_asset, any_stac_processing
@@ -49,7 +49,7 @@ def setup() -> Iterator[ImageryItem]:
 
 
 @mock_aws
-def test_should_create_collection_file(item: ImageryItem, fake_collection_context: CollectionContext) -> None:
+def test_should_create_collection_file(item: ImageryItem, fake_collection_context: RasterCollectionSettings) -> None:
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -69,7 +69,7 @@ def test_should_create_collection_file(item: ImageryItem, fake_collection_contex
 
 
 @mock_aws
-def test_should_create_coastal_collection_file(item: ImageryItem, fake_collection_context: CollectionContext) -> None:
+def test_should_create_coastal_collection_file(item: ImageryItem, fake_collection_context: RasterCollectionSettings) -> None:
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -90,7 +90,7 @@ def test_should_create_coastal_collection_file(item: ImageryItem, fake_collectio
 
 @mock_aws
 def test_should_fail_if_collection_has_no_matching_items(
-    item: ImageryItem, fake_collection_context: CollectionContext, capsys: CaptureFixture[str], subtests: SubTests
+    item: ImageryItem, fake_collection_context: RasterCollectionSettings, capsys: CaptureFixture[str], subtests: SubTests
 ) -> None:
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
@@ -118,7 +118,7 @@ def test_should_fail_if_collection_has_no_matching_items(
 
 
 @mock_aws
-def test_should_not_add_if_not_item(fake_collection_context: CollectionContext, capsys: CaptureFixture[str]) -> None:
+def test_should_not_add_if_not_item(fake_collection_context: RasterCollectionSettings, capsys: CaptureFixture[str]) -> None:
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -139,7 +139,7 @@ def test_should_not_add_if_not_item(fake_collection_context: CollectionContext, 
 
 
 @mock_aws
-def test_should_fail_if_uri_has_no_files(fake_collection_context: CollectionContext) -> None:
+def test_should_fail_if_uri_has_no_files(fake_collection_context: RasterCollectionSettings) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
 
@@ -153,7 +153,9 @@ def test_should_fail_if_uri_has_no_files(fake_collection_context: CollectionCont
 
 
 @mock_aws
-def test_should_read_items_in_subdirectories_of_uri(item: ImageryItem, fake_collection_context: CollectionContext) -> None:
+def test_should_read_items_in_subdirectories_of_uri(
+    item: ImageryItem, fake_collection_context: RasterCollectionSettings
+) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
     item.add_collection("abc")
@@ -171,7 +173,7 @@ def test_should_read_items_in_subdirectories_of_uri(item: ImageryItem, fake_coll
 
 
 @mock_aws
-def test_should_determine_dates_from_items(item: ImageryItem, fake_collection_context: CollectionContext) -> None:
+def test_should_determine_dates_from_items(item: ImageryItem, fake_collection_context: RasterCollectionSettings) -> None:
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -194,7 +196,9 @@ def test_should_determine_dates_from_items(item: ImageryItem, fake_collection_co
 
 
 @mock_aws
-def test_should_accept_simplified_capture_area_flag(item: ImageryItem, fake_collection_context: CollectionContext) -> None:
+def test_should_accept_simplified_capture_area_flag(
+    item: ImageryItem, fake_collection_context: RasterCollectionSettings
+) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
     item.add_collection("abc")
@@ -244,7 +248,9 @@ def test_should_accept_simplified_capture_area_flag(item: ImageryItem, fake_coll
 
 
 @mock_aws
-def test_should_use_capture_dates_for_capture_area(item: ImageryItem, fake_collection_context: CollectionContext) -> None:
+def test_should_use_capture_dates_for_capture_area(
+    item: ImageryItem, fake_collection_context: RasterCollectionSettings
+) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
     item.add_collection("abc")
@@ -310,7 +316,7 @@ def test_should_use_capture_dates_for_capture_area(item: ImageryItem, fake_colle
 
 @mock_aws
 def test_should_fail_when_capture_dates_file_missing(
-    item: ImageryItem, fake_collection_context: CollectionContext, capsys: CaptureFixture[str]
+    item: ImageryItem, fake_collection_context: RasterCollectionSettings, capsys: CaptureFixture[str]
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")

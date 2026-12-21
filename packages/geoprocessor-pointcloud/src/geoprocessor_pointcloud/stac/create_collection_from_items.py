@@ -1,14 +1,14 @@
 import os
 
 from geoprocessor_pointcloud.stac.collection import PointCloudCollection
-from geoprocessor_pointcloud.stac.collection_context import CollectionSettings
+from geoprocessor_pointcloud.stac.collection_context import PointCloudCollectionSettings
 from geoprocessor_pointcloud.stac.create_collection import create_collection
 from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, NoItemsError, read_items
 from linz_logger import get_log
 
 
 def create_collection_from_items(
-    uri: str, settings: CollectionSettings, concurrency: int, current_datetime: str, odr_url: str | None = None
+    uri: str, settings: PointCloudCollectionSettings, concurrency: int, current_datetime: str, odr_url: str | None = None
 ) -> PointCloudCollection:
     """Create the point cloud Collection from the Items in `uri`, and write it next to them as `collection.json`.
 

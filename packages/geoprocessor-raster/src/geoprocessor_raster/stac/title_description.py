@@ -8,7 +8,7 @@ The naming rules come from:
 from typing import TypedDict
 
 from geoprocessor_raster.stac.collection import ImageryCollectionDict
-from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from geoprocessor_raster.stac.constants import (
     ANCILLARY_AERIAL_PHOTOS,
     ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS,
@@ -90,7 +90,7 @@ class MissingMetadataError(Exception):
         self.message = f"Missing metadata: {metadata}"
 
 
-def make_title(stac: ImageryCollectionDict, context: CollectionContext) -> str:
+def make_title(stac: ImageryCollectionDict, context: RasterCollectionSettings) -> str:
     """Make the Collection title from its STAC metadata.
     Satellite Imagery / Near-Infrared Satellite Imagery / Urban Aerial Photos / Rural Aerial Photos /
     Near-Infrared Aerial Photos / Ancillary Aerial Photos / Ancillary Near-Infrared Aerial Photos /
@@ -177,7 +177,7 @@ def make_title(stac: ImageryCollectionDict, context: CollectionContext) -> str:
     return " ".join(filter(None, components))
 
 
-def make_description(stac: ImageryCollectionDict, context: CollectionContext) -> str:
+def make_description(stac: ImageryCollectionDict, context: RasterCollectionSettings) -> str:
     """Make the description for imagery and elevation datasets.
     Urban / Rural Aerial Photos / Near-Infrared Aerial Photos:
       [Orthophotography / Near-infrared orthophotography] within the [Region] region captured in the
@@ -257,7 +257,7 @@ def _get_imagery_description_components(stac: ImageryCollectionDict) -> list[str
     ]
 
 
-def _get_hillshade_description_components(stac: ImageryCollectionDict, context: CollectionContext) -> list[str]:
+def _get_hillshade_description_components(stac: ImageryCollectionDict, context: RasterCollectionSettings) -> list[str]:
     """Generates the description for hillshade datasets."""
 
     region = HUMAN_READABLE_REGIONS[stac["linz:region"]]

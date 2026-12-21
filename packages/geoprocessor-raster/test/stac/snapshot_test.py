@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 from data_dir import DATA_DIR
 from geoprocessor_common.data_type import DataType
-from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from geoprocessor_raster.stac.create_collection import create_collection
 from geoprocessor_raster.stac.create_item import create_item
 from geoprocessor_raster.testing.generators import any_gdal_processing_package
@@ -115,7 +115,7 @@ def make_item(
     return stac
 
 
-def run_case(name: str, context: CollectionContext, tmp_path: Path, with_capture_area: bool = True) -> None:
+def run_case(name: str, context: RasterCollectionSettings, tmp_path: Path, with_capture_area: bool = True) -> None:
     assert context.collection_id
     items = [
         make_item("BQ31_5000_0101", GEOMETRY_A, CHECKSUM_A, context.collection_id),
@@ -135,7 +135,7 @@ def run_case(name: str, context: CollectionContext, tmp_path: Path, with_capture
 
 
 def test_snapshot_imagery(tmp_path: Path) -> None:
-    context = CollectionContext(
+    context = RasterCollectionSettings(
         category="rural-aerial-photos",
         domain="land",
         region="hawkes-bay",
@@ -151,7 +151,7 @@ def test_snapshot_imagery(tmp_path: Path) -> None:
 
 
 def test_snapshot_dem(tmp_path: Path) -> None:
-    context = CollectionContext(
+    context = RasterCollectionSettings(
         category="dem",
         domain="land",
         region="hawkes-bay",
@@ -167,7 +167,7 @@ def test_snapshot_dem(tmp_path: Path) -> None:
 
 
 def test_snapshot_hillshade(tmp_path: Path) -> None:
-    context = CollectionContext(
+    context = RasterCollectionSettings(
         category="dem-hillshade",
         domain="land",
         region="new-zealand",
@@ -187,7 +187,7 @@ def test_snapshot_resupply(tmp_path: Path) -> None:
     Checks the re-supply rules: the collection ID and `created` stay the same, the re-supplied Item is
     replaced (not duplicated), and the untouched Item is kept.
     """
-    context = CollectionContext(
+    context = RasterCollectionSettings(
         category="rural-aerial-photos",
         domain="land",
         region="hawkes-bay",

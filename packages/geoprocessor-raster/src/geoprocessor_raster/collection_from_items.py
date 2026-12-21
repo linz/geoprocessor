@@ -3,7 +3,7 @@ import argparse
 from geoprocessor_common.cli.cli_helper import coalesce_multi_single, empty_str_to_false, str_to_bool, str_to_gsd
 from geoprocessor_common.cli.common_args import CommonArgumentParser
 from geoprocessor_common.data_type import DataType
-from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from geoprocessor_raster.stac.constants import DATA_CATEGORIES, DATA_DOMAINS, LAND
 from geoprocessor_raster.stac.create_collection_from_items import create_collection_from_items
 from geoprocessor_stac.cli import add_collection_arguments
@@ -125,7 +125,7 @@ def main(args: list[str] | None = None) -> None:
         msg = f"uri is not a s3 path: {uri}"
         raise argparse.ArgumentTypeError(msg)
 
-    collection_context = CollectionContext(
+    collection_context = RasterCollectionSettings(
         category=arguments.category,
         domain=arguments.domain,
         region=arguments.region,
