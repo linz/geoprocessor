@@ -1,8 +1,8 @@
-from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from pytest_subtests import SubTests
 
 
-def test_get_providers_default_is_present(fake_collection_context: CollectionContext, subtests: SubTests) -> None:
+def test_get_providers_default_is_present(fake_collection_context: RasterCollectionSettings, subtests: SubTests) -> None:
     # given adding a provider
     fake_collection_context.producers = ["Maxar"]
     providers = fake_collection_context.providers
@@ -12,7 +12,7 @@ def test_get_providers_default_is_present(fake_collection_context: CollectionCon
         assert {"name": "Maxar", "roles": ["producer"]} in providers
 
 
-def test_get_providers_not_duplicated(fake_collection_context: CollectionContext) -> None:
+def test_get_providers_not_duplicated(fake_collection_context: RasterCollectionSettings) -> None:
     fake_collection_context.producers = ["Toitū Te Whenua Land Information New Zealand"]
     fake_collection_context.licensors = ["Toitū Te Whenua Land Information New Zealand"]
     providers = fake_collection_context.providers
@@ -24,7 +24,9 @@ def test_get_providers_not_duplicated(fake_collection_context: CollectionContext
     assert "licensor" in providers[0]["roles"]
 
 
-def test_get_providers_default_provider_roles_are_kept(fake_collection_context: CollectionContext, subtests: SubTests) -> None:
+def test_get_providers_default_provider_roles_are_kept(
+    fake_collection_context: RasterCollectionSettings, subtests: SubTests
+) -> None:
     # given we are adding a non default role to the default provider
     fake_collection_context.licensors = ["Toitū Te Whenua Land Information New Zealand"]
     fake_collection_context.producers = ["Maxar"]

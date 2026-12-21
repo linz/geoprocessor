@@ -7,7 +7,7 @@ from boto3 import client
 from geoprocessor_common.files.fs_s3 import write
 from geoprocessor_common.geometry import GeojsonPolygon
 from geoprocessor_raster.collection_from_items import main
-from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from geoprocessor_raster.stac.item import ImageryItem
 from geoprocessor_raster.testing.generators import any_stac_asset, any_stac_processing
 from geoprocessor_stac.json_codec import dict_to_json_bytes
@@ -73,7 +73,7 @@ def test_should_fail_to_create_collection_file_without_linz_slug(capsys: Capture
     assert "the following arguments are required: --linz-slug" in capsys.readouterr().err
 
 
-def test_should_reject_a_uri_that_is_not_an_s3_path(fake_collection_context: CollectionContext) -> None:
+def test_should_reject_a_uri_that_is_not_an_s3_path(fake_collection_context: RasterCollectionSettings) -> None:
     args = base_args(fake_collection_context.linz_slug)
     args[args.index("--uri") + 1] = "/local/path/"
 
@@ -83,7 +83,7 @@ def test_should_reject_a_uri_that_is_not_an_s3_path(fake_collection_context: Col
 
 @mock_aws
 def test_should_fail_with_both_supplied_and_simplified_capture_area(
-    item: ImageryItem, fake_collection_context: CollectionContext, capsys: CaptureFixture[str]
+    item: ImageryItem, fake_collection_context: RasterCollectionSettings, capsys: CaptureFixture[str]
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -106,7 +106,7 @@ def test_should_fail_with_both_supplied_and_simplified_capture_area(
 
 @mock_aws
 def test_should_fail_with_both_supplied_capture_area_and_capture_dates(
-    item: ImageryItem, fake_collection_context: CollectionContext, capsys: CaptureFixture[str]
+    item: ImageryItem, fake_collection_context: RasterCollectionSettings, capsys: CaptureFixture[str]
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -129,7 +129,7 @@ def test_should_fail_with_both_supplied_capture_area_and_capture_dates(
 
 @mock_aws
 def test_should_pass_with_empty_supplied_capture_area_and_capture_dates(
-    item: ImageryItem, fake_collection_context: CollectionContext, capsys: CaptureFixture[str]
+    item: ImageryItem, fake_collection_context: RasterCollectionSettings, capsys: CaptureFixture[str]
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -172,7 +172,7 @@ def test_should_pass_with_empty_supplied_capture_area_and_capture_dates(
 
 @mock_aws
 def test_should_pass_with_default_capture_area_arguments_and_capture_dates(
-    item: ImageryItem, fake_collection_context: CollectionContext, capsys: CaptureFixture[str]
+    item: ImageryItem, fake_collection_context: RasterCollectionSettings, capsys: CaptureFixture[str]
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")

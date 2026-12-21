@@ -21,7 +21,7 @@ The code is split into the following packages:
 - `geoprocessor-gdal` - GDAL-related functions
 - `geoprocessor-pdal` - PDAL-related functions
 - `geoprocessor-pointcloud` - script entry points for Point Cloud (PDAL) processing
-- `geoprocessor-stac` - STAC metadata-related functions
+- `geoprocessor-stac` - the shared STAC core: the generic STAC Item and Collection, links, providers and re-supply steps that the raster and point cloud STAC code build on
 - `geoprocessor-raster` - script entry points for raster (GDAL) processing
 
 Two Docker containers are provided to run the Python scripts:
@@ -76,6 +76,24 @@ Run `docker run geoprocessor/raster standardise-validate --help` to get the list
 ```bash
 docker run -v "${HOME}/tmp/:/tmp/:rw" -v "${PWD}/e2e/data:/app/tests/data:ro" geoprocessor/raster standardise-validate --preset webp --data-type uint8 --from-file ./tests/data/aerial.json --collection-id 123 --start-datetime 2023-01-01 --end-datetime 2023-01-01 --target /tmp/ --source-epsg 2193 --target-epsg 2193 --gsd 10 --create-footprints=true
 ```
+
+- Example: running the `standardise-copc` command
+
+This script merges the LAS/LAZ files of each tile into one [COPC](https://copc.io/) file, and writes a [STAC](https://stacspec.org/) Item file per tile. The input files are passed through a `json` file in the same format as for `standardise-validate`, where `input` is one or several LAS/LAZ files. `--collection-id`, `--start-datetime` and `--end-datetime` are required: they go into the STAC Items.
+
+```bash
+docker run -v "${HOME}/tmp/:/tmp/:rw" -v "${PWD}/e2e/data:/app/tests/data:ro" geoprocessor/pointcloud standardise-copc --from-file ./tests/data/copc_good_header.json --collection-id 123 --start-datetime 2023-01-01 --end-datetime 2023-01-01 --target /tmp/
+```
+
+- Example: running the `pointcloud-collection-from-items` command
+
+This script reads the STAC Items in a folder and writes their STAC Collection, `collection.json`, next to them. To re-supply a published dataset, add `--odr-url` with the folder of the published dataset: its Collection keeps its ID and `created` date.
+
+```bash
+docker run -v "${HOME}/tmp/:/tmp/:rw" geoprocessor/pointcloud pointcloud-collection-from-items --uri /tmp/ --collection-id 123 --region wellington --lifecycle ongoing --linz-slug wellington_2023 --producer "Aerial Surveys" --licensor "Wellington City Council"
+```
+
+Run `docker run geoprocessor/pointcloud <command> --help` to get the list of the expected arguments.
 
 To use an AWS test dataset (input located in an AWS S3 bucket), log into the AWS account and add the following arguments to the `docker run` command:
 

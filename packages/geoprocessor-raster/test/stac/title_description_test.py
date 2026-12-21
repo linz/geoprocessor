@@ -5,7 +5,7 @@ from decimal import Decimal
 import pytest
 from geoprocessor_common.data_type import DataType
 from geoprocessor_raster.stac.collection import ImageryCollection
-from geoprocessor_raster.stac.collection_context import CollectionContext
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from geoprocessor_raster.stac.title_description import MissingMetadataError, make_description, make_title
 from geoprocessor_raster.testing.helpers import any_epoch_datetime_string, fake_linz_slug
 from pytest import mark, param
@@ -18,7 +18,7 @@ from pytest_subtests import SubTests
     "context,expected_title,expected_description",
     [
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="rural-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -33,7 +33,7 @@ from pytest_subtests import SubTests
             id="Aerial Imagery",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dem",
                 domain="land",
                 region="hawkes-bay",
@@ -48,7 +48,7 @@ from pytest_subtests import SubTests
             id="DEM",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dsm",
                 domain="land",
                 region="hawkes-bay",
@@ -63,7 +63,7 @@ from pytest_subtests import SubTests
             id="DSM",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="satellite-imagery",
                 domain="land",
                 region="hawkes-bay",
@@ -78,7 +78,7 @@ from pytest_subtests import SubTests
             id="Satellite",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="near-infrared-satellite-imagery",
                 domain="land",
                 region="hawkes-bay",
@@ -93,7 +93,7 @@ from pytest_subtests import SubTests
             id="Near-Infrared Satellite",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="near-infrared-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -108,7 +108,7 @@ from pytest_subtests import SubTests
             id="Near-Infrared Aerial",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="scanned-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -124,7 +124,7 @@ from pytest_subtests import SubTests
             id="Historical imagery",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="rural-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -140,7 +140,7 @@ from pytest_subtests import SubTests
             id="Geographic description",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="rural-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -158,7 +158,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Event Imagery",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dsm",
                 domain="land",
                 region="hawkes-bay",
@@ -176,7 +176,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Event Elevation",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="satellite-imagery",
                 domain="land",
                 region="hawkes-bay",
@@ -194,7 +194,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Event Satellite",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dsm",
                 domain="land",
                 region="hawkes-bay",
@@ -209,7 +209,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Preview DSM",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="rural-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -224,7 +224,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Draft",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="rural-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -240,7 +240,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="No title suffix",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="rural-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -257,7 +257,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Empty optional",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dem-hillshade",
                 domain="land",
                 region="new-zealand",
@@ -275,7 +275,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="8m DEM Hillshade",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dem-hillshade-igor",
                 domain="land",
                 region="new-zealand",
@@ -293,7 +293,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="8m DEM Hillshade Igor",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dsm-hillshade",
                 domain="land",
                 region="new-zealand",
@@ -311,7 +311,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="1m DSM Hillshade",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dsm-hillshade-igor",
                 domain="land",
                 region="new-zealand",
@@ -329,7 +329,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="1m DSM Hillshade Igor",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dem-hillshade",
                 domain="land",
                 region="new-zealand",
@@ -347,7 +347,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="1m DEM Hillshade",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dem-hillshade-igor",
                 domain="land",
                 region="new-zealand",
@@ -366,7 +366,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="1m DEM Hillshade Igor",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dem-hillshade",
                 domain="land",
                 region="new-zealand",
@@ -384,7 +384,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="0.25m DEM Hillshade",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dem",
                 domain="coastal",
                 region="bay-of-plenty",
@@ -400,7 +400,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Coastal DEM",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="intensity",
                 domain="coastal",
                 region="bay-of-plenty",
@@ -416,7 +416,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Coastal Intensity",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dem-hillshade",
                 domain="coastal",
                 region="new-zealand",
@@ -434,7 +434,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Coastal 1m DEM Hillshade",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="dem-hillshade-igor",
                 domain="coastal",
                 region="new-zealand",
@@ -453,7 +453,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Coastal 1m DEM Hillshade Igor",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="ancillary-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -468,7 +468,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Ancillary Aerial Photos",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="ancillary-near-infrared-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -483,7 +483,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Ancillary Near-Infrared Aerial Photos",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="ancillary-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -500,7 +500,7 @@ published as a record of the Cyclone Gabrielle event.",
             id="Ancillary Aerial Photos with Event",
         ),
         param(
-            CollectionContext(
+            RasterCollectionSettings(
                 category="ancillary-near-infrared-aerial-photos",
                 domain="land",
                 region="hawkes-bay",
@@ -519,7 +519,7 @@ published as a record of the Cyclone Gabrielle event.",
     ],
 )
 def test_set_title_set_description(
-    context: CollectionContext,
+    context: RasterCollectionSettings,
     expected_title: str,
     expected_description: str,
     subtests: SubTests,
@@ -535,7 +535,7 @@ def test_set_title_set_description(
         assert collection.stac["description"] == expected_description
 
 
-def test_set_title_set_description_long_date(fake_collection_context: CollectionContext, subtests: SubTests) -> None:
+def test_set_title_set_description_long_date(fake_collection_context: RasterCollectionSettings, subtests: SubTests) -> None:
     fake_collection_context.category = "rural-aerial-photos"
     fake_collection_context.historic_survey_number = None
     collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
@@ -552,7 +552,7 @@ def test_set_title_set_description_long_date(fake_collection_context: Collection
         )
 
 
-def test_get_title_historic_imagery_with_missing_number(fake_collection_context: CollectionContext) -> None:
+def test_get_title_historic_imagery_with_missing_number(fake_collection_context: RasterCollectionSettings) -> None:
     fake_collection_context.category = "scanned-aerial-photos"
     fake_collection_context.historic_survey_number = None
     collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())

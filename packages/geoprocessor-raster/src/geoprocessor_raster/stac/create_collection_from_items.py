@@ -9,8 +9,8 @@ from geoprocessor_common.files.fs import list_file_names
 from geoprocessor_common.files.fs_s3 import bucket_name_from_path, get_object_parallel_multithreading, prefix_from_path, read
 from geoprocessor_common.log.time_helper import time_in_ms
 from geoprocessor_raster.stac.collection import CAPTURE_DATES_FILE_NAME, ImageryCollection
-from geoprocessor_raster.stac.collection_context import CollectionContext
-from geoprocessor_raster.stac.create_stac import create_collection
+from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
+from geoprocessor_raster.stac.create_collection import create_collection
 from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, NoItemsError, read_items
 from linz_logger import get_log
 from shapely.geometry.base import BaseGeometry
@@ -42,7 +42,7 @@ def read_capture_area_polygons(uri: str, supplied_capture_area: str | None, conc
 
 # pylint: disable=too-many-positional-arguments
 def create_collection_from_items(
-    collection_context: CollectionContext,
+    collection_context: RasterCollectionSettings,
     uri: str,
     concurrency: int,
     current_datetime: str,

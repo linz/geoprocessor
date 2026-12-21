@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from geoprocessor_common.files import fs
 from geoprocessor_pdal.pdal_stats import PointCloudStats
-from geoprocessor_pointcloud.create_item import create_item_from_copc
+from geoprocessor_pointcloud.stac.create_item import create_item
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 
 NOW = "2026-12-09T00:00:00Z"
@@ -51,12 +51,12 @@ def fixture_copc_file(tmp_path: Path) -> str:
     return str(path)
 
 
-def create_item(
+def create_item_stac(
     copc_file: str, monkeypatch: pytest.MonkeyPatch, asset_checksum: str | None = None, stats: PointCloudStats = STATS
 ) -> dict[str, Any]:
     monkeypatch.setenv("GIT_HASH", "abc123")
     monkeypatch.setenv("GIT_VERSION", "v11.3.0")
-    item = create_item_from_copc(
+    item = create_item(
         copc_file,
         "BY16_5000_0410",
         stats,
@@ -72,7 +72,7 @@ def create_item(
 
 
 def test_the_copc_file_is_the_data_asset(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    stac = create_item(copc_file, monkeypatch)
+    stac = create_item_stac(copc_file, monkeypatch)
 
     assert stac["id"] == "BY16_5000_0410"
     assert stac["assets"] == {
@@ -92,13 +92,13 @@ def test_the_copc_file_is_the_data_asset(copc_file: str, monkeypatch: pytest.Mon
 
 
 def test_a_known_checksum_is_used_as_it_is(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    stac = create_item(copc_file, monkeypatch, asset_checksum="1220ab")
+    stac = create_item_stac(copc_file, monkeypatch, asset_checksum="1220ab")
 
     assert stac["assets"]["data"]["file:checksum"] == "1220ab"
 
 
 def test_the_processing_software_is_pdal(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    stac = create_item(copc_file, monkeypatch)
+    stac = create_item_stac(copc_file, monkeypatch)
 
     assert stac["properties"]["processing:software"] == {
         "pdal": "pdal 2.10.2",
@@ -111,7 +111,7 @@ def test_the_processing_software_is_pdal(copc_file: str, monkeypatch: pytest.Mon
 
 
 def test_the_item_has_the_capture_dates(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    properties = create_item(copc_file, monkeypatch)["properties"]
+    properties = create_item_stac(copc_file, monkeypatch)["properties"]
 
     assert properties["start_datetime"] == "2024-01-01T00:00:00Z"
     assert properties["end_datetime"] == "2024-02-01T00:00:00Z"
@@ -119,14 +119,14 @@ def test_the_item_has_the_capture_dates(copc_file: str, monkeypatch: pytest.Monk
 
 
 def test_the_item_uses_the_wgs84_bounds(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    stac = create_item(copc_file, monkeypatch)
+    stac = create_item_stac(copc_file, monkeypatch)
 
     assert stac["bbox"] == STATS.bbox_wgs84
     assert stac["geometry"] == STATS.geometry_wgs84
 
 
 def test_the_item_links_to_its_collection(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    stac = create_item(copc_file, monkeypatch)
+    stac = create_item_stac(copc_file, monkeypatch)
 
     assert stac["collection"] == "01HQRJ"
     assert [(link["rel"], link["href"]) for link in stac["links"]] == [
@@ -137,7 +137,7 @@ def test_the_item_links_to_its_collection(copc_file: str, monkeypatch: pytest.Mo
 
 
 def test_the_item_has_the_point_cloud_fields(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    stac = create_item(copc_file, monkeypatch)
+    stac = create_item_stac(copc_file, monkeypatch)
 
     assert stac["properties"]["pc:count"] == 500
     assert stac["properties"]["pc:type"] == "lidar"
@@ -150,14 +150,14 @@ def test_the_item_has_the_point_cloud_fields(copc_file: str, monkeypatch: pytest
 def test_no_density_or_statistics_when_pdal_has_none(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
     stats = replace(STATS, bbox=(1750000, 5900000, 1750000, 5900000), statistics=[])
 
-    stac = create_item(copc_file, monkeypatch, stats=stats)
+    stac = create_item_stac(copc_file, monkeypatch, stats=stats)
 
     assert "pc:density" not in stac["properties"]
     assert "pc:statistics" not in stac["properties"]
 
 
 def test_the_item_lists_every_extension_it_uses_once(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    stac = create_item(copc_file, monkeypatch)
+    stac = create_item_stac(copc_file, monkeypatch)
 
     assert stac["stac_extensions"] == [
         StacExtensions.classification.value,
@@ -168,7 +168,7 @@ def test_the_item_lists_every_extension_it_uses_once(copc_file: str, monkeypatch
 
 
 def test_no_classification_without_class_counts(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    stac = create_item(copc_file, monkeypatch, stats=replace(STATS, classification_counts={}))
+    stac = create_item_stac(copc_file, monkeypatch, stats=replace(STATS, classification_counts={}))
 
     assert "classification:classes" not in stac["assets"]["data"]
     assert StacExtensions.classification.value not in stac["stac_extensions"]

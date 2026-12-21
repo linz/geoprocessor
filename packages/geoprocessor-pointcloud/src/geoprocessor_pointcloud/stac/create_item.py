@@ -4,7 +4,7 @@ from typing import TypedDict
 from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_pdal.pdal_stats import PointCloudStats
-from geoprocessor_pointcloud.classification import ClassificationClass, get_classification_classes
+from geoprocessor_pointcloud.stac.classification import ClassificationClass, get_classification_classes
 from geoprocessor_stac.asset import AssetDict
 from geoprocessor_stac.base_item import (
     STACItem,
@@ -27,7 +27,7 @@ class PointCloudAssetDict(
 
 # pylint: disable=too-many-arguments
 # pylint: disable=too-many-positional-arguments
-def create_item_from_copc(
+def create_item(
     asset_path: str,
     tile_name: str,
     stats: PointCloudStats,
