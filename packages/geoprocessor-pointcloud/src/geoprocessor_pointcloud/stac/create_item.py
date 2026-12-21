@@ -3,7 +3,8 @@ from importlib.metadata import version
 from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_pdal.pdal_stats import PointCloudStats
-from geoprocessor_pointcloud.stac.classification import get_classification_classes
+from geoprocessor_pointcloud.stac.classification import get_class_names, get_classification_classes
+from geoprocessor_pointcloud.stac.constants import LAND
 from geoprocessor_stac.base_item import (
     STACItem,
     STACProcessingSoftwarePdal,
@@ -27,6 +28,7 @@ def create_item(
     pdal_version: str,
     current_datetime: str,
     asset_checksum: str | None = None,
+    domain: str = LAND,
 ) -> STACItem:
     """Create the STAC Item for a COPC file, with the file as its `data` asset.
 
@@ -45,6 +47,7 @@ def create_item(
         pdal_version: the PDAL version that wrote the COPC file, see `get_pdal_version()`
         current_datetime: when the Item is created, used for every `created`, `updated` and `processing:datetime`
         asset_checksum: multihash of the COPC file, if it is already known. Defaults to None = compute it.
+        domain: the dataset domain, `land` or `coastal`, which decides the class names. Defaults to `land`.
 
     Returns:
         the STAC Item
@@ -54,7 +57,9 @@ def create_item(
     item = STACItem(tile_name, current_datetime)
     asset = create_asset(asset_path, ContentType.COPC.value, checksum, current_datetime, roles=["data"])
     if stats.classification_counts:  # `classification:classes` needs at least one class
-        item.update_properties({"classification:classes": get_classification_classes(stats.classification_counts)})
+        item.update_properties(
+            {"classification:classes": get_classification_classes(stats.classification_counts, get_class_names(domain))}
+        )
         item.add_extension(StacExtensions.classification.value)
     item.add_asset("data", asset)
     software: STACProcessingSoftwarePdal = {

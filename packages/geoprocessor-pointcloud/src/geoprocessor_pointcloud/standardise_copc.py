@@ -23,6 +23,7 @@ from geoprocessor_common.files.fs import copy, exists, write
 from geoprocessor_common.log.time_helper import time_in_ms
 from geoprocessor_pdal.pdal_commands import PDALExecutionException, get_pdal_version, pdal_merge_copc
 from geoprocessor_pdal.pdal_stats import get_pdal_stats
+from geoprocessor_pointcloud.stac.constants import DATA_DOMAINS, LAND
 from geoprocessor_pointcloud.stac.create_item import create_item
 from geoprocessor_stac.json_codec import dict_to_json_bytes
 from linz_logger import get_log
@@ -40,6 +41,8 @@ class ItemSettings:
     current_datetime: str
     """when the run started, used for every `created`, `updated` and `processing:datetime`"""
     pdal_version: str
+    domain: str = LAND
+    """the dataset domain, `land` or `coastal`, which decides the class names"""
 
 
 def get_args_parser() -> CommonArgumentParser:
@@ -88,6 +91,13 @@ def get_args_parser() -> CommonArgumentParser:
         required=True,
         type=valid_date,
         help="End date of the capture, in format YYYY-MM-DD.",
+    )
+    parser.add_argument(
+        "--domain",
+        dest="domain",
+        help="Dataset domain. Coastal datasets also name the 3D Coastal Mapping point classes.",
+        default=LAND,
+        choices=DATA_DOMAINS,
     )
     parser.add_argument(
         "--concurrency",
@@ -141,6 +151,7 @@ def write_item(
         settings.pdal_version,
         settings.current_datetime,
         asset_checksum=multihash_from_path(local_copc_file) if local_copc_file else None,
+        domain=settings.domain,
     )
     write(item_file, dict_to_json_bytes(item.stac), content_type=ContentType.GEOJSON.value)
     get_log().info("stac_saved", path=item_file)
@@ -293,6 +304,7 @@ def main() -> None:
         end_datetime=format_rfc_3339_nz_midnight_datetime_string(arguments.end_datetime),
         current_datetime=current_datetime,
         pdal_version=pdal_version,
+        domain=arguments.domain,
     )
     output_files = run_pdal_standardise_copc(
         tiles,

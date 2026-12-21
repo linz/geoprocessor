@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from geoprocessor_pointcloud.collection_from_items import main
+from geoprocessor_pointcloud.stac.classification import get_class_names, get_classification_classes
 from geoprocessor_pointcloud.stac.collection import make_summaries
 from geoprocessor_pointcloud.stac.collection_context import PointCloudCollectionSettings
 from geoprocessor_pointcloud.stac.create_collection import create_collection
@@ -25,17 +26,13 @@ SETTINGS = PointCloudCollectionSettings(
 )
 
 
-def make_item(id_: str, count: int, classes: dict[int, int], collection_id: str = "01HQRJ") -> dict[str, Any]:
+def make_item(
+    id_: str, count: int, classes: dict[int, int], collection_id: str = "01HQRJ", domain: str = "land"
+) -> dict[str, Any]:
     item = STACItem(id_, NOW)
     item.update_properties({"pc:count": count, "pc:type": "lidar"})
     if classes:
-        item.update_properties(
-            {
-                "classification:classes": [
-                    {"value": value, "name": f"class-{value}", "count": n} for value, n in classes.items()
-                ]
-            }
-        )
+        item.update_properties({"classification:classes": get_classification_classes(classes, get_class_names(domain))})
     item.update_datetime("2023-12-31T11:00:00Z", "2024-01-31T11:00:00Z")
     item.update_spatial({"type": "Polygon", "coordinates": []}, (174.7, -41.3, 174.8, -41.2))
     item.add_collection(collection_id)
@@ -102,6 +99,12 @@ def test_summaries_add_up_the_classes_of_every_item() -> None:
             {"value": 9, "name": "water", "title": "Water", "count": 50, "percentage": 12.5},
         ],
     }
+
+
+def test_summaries_keep_the_class_names_of_the_items() -> None:
+    items = [make_item("BQ31_1000_0101", 100, {2: 90, 64: 10}, domain="coastal")]
+
+    assert make_summaries(items)["classification:classes"][1]["name"] == "submerged-aquatic-vegetation"
 
 
 def test_no_classification_without_classes() -> None:

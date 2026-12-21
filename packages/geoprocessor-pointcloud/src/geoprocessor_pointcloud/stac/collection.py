@@ -33,9 +33,12 @@ def make_summaries(items: list[dict[str, Any]]) -> dict[str, Any]:
         "pc:count": {"minimum": min(counts), "maximum": max(counts)},
     }
     class_counts: Counter[int] = Counter()
+    # the Items' own names, so a coastal class keeps its 3D Coastal Mapping name
+    class_names: dict[int, tuple[str, str]] = {}
     for item in items:
         for class_ in item["properties"].get("classification:classes", []):
             class_counts[class_["value"]] += class_["count"]
+            class_names[class_["value"]] = (class_["name"], class_["title"])
     if class_counts:
-        summaries["classification:classes"] = get_classification_classes(dict(class_counts))
+        summaries["classification:classes"] = get_classification_classes(dict(class_counts), class_names)
     return summaries

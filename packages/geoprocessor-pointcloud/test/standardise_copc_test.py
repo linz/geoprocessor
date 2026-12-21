@@ -1,6 +1,7 @@
 import json
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -53,6 +54,19 @@ def fixture_get_pdal_stats() -> Iterator[MagicMock]:
     """PDAL is not installed where the unit tests run."""
     with patch("geoprocessor_pointcloud.standardise_copc.get_pdal_stats", return_value=STATS) as get_pdal_stats:
         yield get_pdal_stats
+
+
+def test_get_args_parser_defaults_the_domain_to_land() -> None:
+    assert get_args_parser().parse_args(REQUIRED_ARGS).domain == "land"
+
+
+def test_get_args_parser_reads_a_coastal_domain() -> None:
+    assert get_args_parser().parse_args([*REQUIRED_ARGS, "--domain", "coastal"]).domain == "coastal"
+
+
+def test_get_args_parser_rejects_an_unknown_domain() -> None:
+    with pytest.raises(SystemExit):
+        get_args_parser().parse_args([*REQUIRED_ARGS, "--domain", "rivers"])
 
 
 def test_get_args_parser_reads_the_concurrency() -> None:
@@ -187,6 +201,22 @@ def test_pdal_standardise_copc_downloads_an_already_processed_tile_once_for_its_
     assert get_pdal_stats.call_args.args[0] == copy_spy.call_args.kwargs["target"]
     item = json.loads(s3_client.get_object(Bucket="testbucket", Key="target/tile.json")["Body"].read())
     assert item["assets"]["data"]["file:checksum"] == multihash_as_hex(b"already processed")
+
+
+def test_pdal_standardise_copc_names_the_classes_of_its_domain(tmp_path: Path, get_pdal_stats: MagicMock) -> None:
+    get_pdal_stats.return_value = replace(STATS, classification_counts={64: 2})
+    source_file = tmp_path / "a.laz"
+    source_file.write_bytes(b"laz")
+
+    with patch("geoprocessor_pointcloud.standardise_copc.pdal_merge_copc", side_effect=fake_pdal_merge_copc):
+        pdal_standardise_copc(
+            TileFiles(output="BY16_5000_0410", inputs=[str(source_file)]),
+            replace(SETTINGS, domain="coastal"),
+            target=str(tmp_path),
+        )
+
+    item = json.loads((tmp_path / "BY16_5000_0410.json").read_text())
+    assert item["properties"]["classification:classes"][0]["name"] == "submerged-aquatic-vegetation"
 
 
 def test_pdal_standardise_copc_writes_the_item_next_to_the_copc_file(tmp_path: Path, get_pdal_stats: MagicMock) -> None:

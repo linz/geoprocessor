@@ -52,7 +52,11 @@ def fixture_copc_file(tmp_path: Path) -> str:
 
 
 def create_item_stac(
-    copc_file: str, monkeypatch: pytest.MonkeyPatch, asset_checksum: str | None = None, stats: PointCloudStats = STATS
+    copc_file: str,
+    monkeypatch: pytest.MonkeyPatch,
+    asset_checksum: str | None = None,
+    stats: PointCloudStats = STATS,
+    domain: str = "land",
 ) -> dict[str, Any]:
     monkeypatch.setenv("GIT_HASH", "abc123")
     monkeypatch.setenv("GIT_VERSION", "v11.3.0")
@@ -66,6 +70,7 @@ def create_item_stac(
         pdal_version="pdal 2.10.2",
         current_datetime=NOW,
         asset_checksum=asset_checksum,
+        domain=domain,
     )
     stac: dict[str, Any] = {**item.stac}
     return stac
@@ -94,6 +99,16 @@ def test_the_item_lists_its_point_classes(copc_file: str, monkeypatch: pytest.Mo
         {"value": 2, "name": "ground", "title": "Ground", "count": 263, "percentage": 52.6},
         {"value": 6, "name": "building", "title": "Building", "count": 237, "percentage": 47.4},
     ]
+
+
+def test_a_coastal_item_names_the_3d_coastal_mapping_classes(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stats = replace(STATS, classification_counts={2: 90, 64: 10})
+
+    coastal = create_item_stac(copc_file, monkeypatch, stats=stats, domain="coastal")
+    land = create_item_stac(copc_file, monkeypatch, stats=stats)
+
+    assert coastal["properties"]["classification:classes"][1]["name"] == "submerged-aquatic-vegetation"
+    assert land["properties"]["classification:classes"][1]["name"] == "class-64"
 
 
 def test_a_known_checksum_is_used_as_it_is(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
