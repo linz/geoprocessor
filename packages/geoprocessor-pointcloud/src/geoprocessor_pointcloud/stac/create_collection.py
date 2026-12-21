@@ -12,7 +12,7 @@ from geoprocessor_stac.base_collection import (
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 
 
-def create_pointcloud_collection(
+def create_collection(
     items: list[dict[str, Any]], settings: CollectionSettings, current_datetime: str, odr_url: str | None = None
 ) -> PointCloudCollection:
     """Create the STAC Collection of a point cloud dataset from its Items.

@@ -7,7 +7,7 @@ import pytest
 from geoprocessor_pointcloud.collection_from_items import main
 from geoprocessor_pointcloud.stac.collection import make_summaries
 from geoprocessor_pointcloud.stac.collection_context import CollectionSettings
-from geoprocessor_pointcloud.stac.create_collection import create_pointcloud_collection
+from geoprocessor_pointcloud.stac.create_collection import create_collection
 from geoprocessor_pointcloud.stac.create_collection_from_items import create_collection_from_items
 from geoprocessor_pointcloud.stac.title_description import make_title
 from geoprocessor_stac.base_collection import NoItemsError, STACCollection, read_items
@@ -43,7 +43,7 @@ ITEMS = [make_item("BQ31_1000_0101", 300, {2: 200, 6: 100}), make_item("BQ31_100
 
 
 def test_collection_is_a_point_cloud_without_gsd() -> None:
-    stac = create_pointcloud_collection(ITEMS, SETTINGS, NOW).stac
+    stac = create_collection(ITEMS, SETTINGS, NOW).stac
 
     assert stac["id"] == "01HQRJ"
     assert stac["linz:geospatial_category"] == "point-cloud"
@@ -57,7 +57,7 @@ def test_collection_is_a_point_cloud_without_gsd() -> None:
 
 
 def test_collection_lists_the_providers() -> None:
-    stac = create_pointcloud_collection(ITEMS, SETTINGS, NOW).stac
+    stac = create_collection(ITEMS, SETTINGS, NOW).stac
 
     assert [(p["name"], p["roles"]) for p in stac["providers"]] == [
         ("Toitū Te Whenua Land Information New Zealand", ["host", "processor"]),
@@ -67,7 +67,7 @@ def test_collection_lists_the_providers() -> None:
 
 
 def test_collection_links_every_item_and_covers_their_extent() -> None:
-    stac = create_pointcloud_collection(ITEMS, SETTINGS, NOW).stac
+    stac = create_collection(ITEMS, SETTINGS, NOW).stac
 
     assert [link["href"] for link in stac["links"] if link["rel"] == "item"] == [
         "./BQ31_1000_0101.json",
@@ -77,7 +77,7 @@ def test_collection_links_every_item_and_covers_their_extent() -> None:
 
 
 def test_collection_lists_its_extensions_without_a_capture_area() -> None:
-    stac = create_pointcloud_collection(ITEMS, SETTINGS, NOW).stac
+    stac = create_collection(ITEMS, SETTINGS, NOW).stac
 
     assert "assets" not in stac
     assert stac["stac_extensions"] == [
@@ -102,7 +102,7 @@ def test_summaries_add_up_the_classes_of_every_item() -> None:
 def test_no_classification_without_classes() -> None:
     items = [make_item("BQ31_1000_0101", 300, {})]
 
-    stac = create_pointcloud_collection(items, SETTINGS, NOW).stac
+    stac = create_collection(items, SETTINGS, NOW).stac
 
     assert "classification:classes" not in stac["summaries"]
     assert StacExtensions.classification.value not in stac["stac_extensions"]
@@ -193,14 +193,14 @@ def publish(folder: Path, items: list[dict[str, Any]], settings: CollectionSetti
     folder.mkdir()
     for item in items:
         write_json(folder / f"{item['id']}.json", item)
-    create_pointcloud_collection(items, settings, "2025-01-01T00:00:00Z").write_to(str(folder / "collection.json"))
+    create_collection(items, settings, "2025-01-01T00:00:00Z").write_to(str(folder / "collection.json"))
 
 
 def test_resupply_keeps_the_collection_id_and_created_date(tmp_path: Path) -> None:
     publish(tmp_path / "published", ITEMS)
     new_item = make_item("BQ31_1000_0103", 50, {2: 50})
 
-    stac = create_pointcloud_collection([new_item], SETTINGS, NOW, odr_url=str(tmp_path / "published")).stac
+    stac = create_collection([new_item], SETTINGS, NOW, odr_url=str(tmp_path / "published")).stac
 
     assert stac["id"] == "01HQRJ"
     assert stac["created"] == "2025-01-01T00:00:00Z"
@@ -217,7 +217,7 @@ def test_resupply_replaces_a_published_item_with_the_same_id(tmp_path: Path) -> 
     publish(tmp_path / "published", ITEMS)
     changed = make_item("BQ31_1000_0101", 999, {2: 999})
 
-    stac = create_pointcloud_collection([changed], SETTINGS, NOW, odr_url=str(tmp_path / "published")).stac
+    stac = create_collection([changed], SETTINGS, NOW, odr_url=str(tmp_path / "published")).stac
 
     assert len([link for link in stac["links"] if link["rel"] == "item"]) == 2
     assert stac["summaries"]["pc:count"] == {"minimum": 100, "maximum": 999}
@@ -229,7 +229,7 @@ def test_resupply_recomputes_the_extent_and_updates_the_metadata(tmp_path: Path)
     later["properties"]["end_datetime"] = "2025-03-01T11:00:00Z"
     settings = replace(SETTINGS, lifecycle="ongoing", producers=["New Producer"], licensors=[])
 
-    stac = create_pointcloud_collection([later], settings, NOW, odr_url=str(tmp_path / "published")).stac
+    stac = create_collection([later], settings, NOW, odr_url=str(tmp_path / "published")).stac
 
     assert stac["extent"]["temporal"]["interval"] == [["2023-12-31T11:00:00Z", "2025-03-01T11:00:00Z"]]
     assert stac["title"] == "Wellington LiDAR Point Cloud (2024-2025) - Draft"
@@ -240,7 +240,7 @@ def test_resupply_can_delete_the_published_items(tmp_path: Path) -> None:
     publish(tmp_path / "published", ITEMS)
     new_item = make_item("BQ31_1000_0103", 50, {2: 50})
 
-    stac = create_pointcloud_collection(
+    stac = create_collection(
         [new_item], replace(SETTINGS, delete_existing_items=True), NOW, odr_url=str(tmp_path / "published")
     ).stac
 
@@ -250,7 +250,7 @@ def test_resupply_can_delete_the_published_items(tmp_path: Path) -> None:
 
 
 def test_delete_existing_items_without_odr_url_is_ignored_with_a_warning(capsys: pytest.CaptureFixture[str]) -> None:
-    stac = create_pointcloud_collection(ITEMS, replace(SETTINGS, delete_existing_items=True), NOW).stac
+    stac = create_collection(ITEMS, replace(SETTINGS, delete_existing_items=True), NOW).stac
 
     assert len([link for link in stac["links"] if link["rel"] == "item"]) == len(ITEMS)
     assert "--delete-all-existing-items is ignored" in capsys.readouterr().out
@@ -259,9 +259,7 @@ def test_delete_existing_items_without_odr_url_is_ignored_with_a_warning(capsys:
 def test_resupply_keeps_the_published_slug(tmp_path: Path) -> None:
     publish(tmp_path / "published", ITEMS)
 
-    stac = create_pointcloud_collection(
-        ITEMS, replace(SETTINGS, linz_slug="renamed"), NOW, odr_url=str(tmp_path / "published")
-    ).stac
+    stac = create_collection(ITEMS, replace(SETTINGS, linz_slug="renamed"), NOW, odr_url=str(tmp_path / "published")).stac
 
     assert stac["linz:slug"] == "wellington_2024"
 
@@ -269,7 +267,7 @@ def test_resupply_keeps_the_published_slug(tmp_path: Path) -> None:
 def test_resupply_without_geographic_description_removes_the_published_one(tmp_path: Path) -> None:
     publish(tmp_path / "published", ITEMS, replace(SETTINGS, geographic_description="Hutt City"))
 
-    stac = create_pointcloud_collection(ITEMS, SETTINGS, NOW, odr_url=str(tmp_path / "published")).stac
+    stac = create_collection(ITEMS, SETTINGS, NOW, odr_url=str(tmp_path / "published")).stac
 
     assert "linz:geographic_description" not in stac
     assert stac["title"] == "Wellington LiDAR Point Cloud (2024)"
@@ -279,7 +277,7 @@ def test_resupply_rejects_another_collection_id(tmp_path: Path) -> None:
     publish(tmp_path / "published", ITEMS)
 
     with pytest.raises(ValueError, match="Collection ID mismatch"):
-        create_pointcloud_collection(ITEMS, replace(SETTINGS, collection_id="OTHER"), NOW, odr_url=str(tmp_path / "published"))
+        create_collection(ITEMS, replace(SETTINGS, collection_id="OTHER"), NOW, odr_url=str(tmp_path / "published"))
 
 
 def test_command_resupplies_with_odr_url(tmp_path: Path) -> None:

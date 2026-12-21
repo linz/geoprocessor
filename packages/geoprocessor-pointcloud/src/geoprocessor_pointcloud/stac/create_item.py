@@ -27,7 +27,7 @@ class PointCloudAssetDict(
 
 # pylint: disable=too-many-arguments
 # pylint: disable=too-many-positional-arguments
-def create_item_from_copc(
+def create_item(
     asset_path: str,
     tile_name: str,
     stats: PointCloudStats,
