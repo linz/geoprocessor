@@ -79,7 +79,7 @@ def create_item(
     item.update_processing(create_processing(software, current_datetime))
     item.update_properties({"pc:count": stats.count, "pc:type": "lidar", "pc:schemas": stats.schema})
     if stats.density is not None:
-        item.update_properties({"pc:density": stats.density})
+        item.update_properties({"pc:density": round(stats.density, 2)})
     if stats.statistics:
         item.update_properties({"pc:statistics": stats.statistics})
     item.add_extension(StacExtensions.pointcloud.value)
