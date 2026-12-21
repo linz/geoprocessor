@@ -66,8 +66,8 @@ class PointCloudStats:
 pdal_stats_command = get_pdal_command("info", ["--stats", "--schema", "--filters.stats.count=Classification"])
 
 
-WGS84_DECIMAL_PLACES = 7
-"""Same precision as `gdalinfo`'s `wgs84Extent`, which raster Items use (about 1 cm)"""
+WGS84_DECIMAL_PLACES = 8
+"""Same precision as the raster footprints (`COORDINATE_PRECISION=8`), about 1 mm"""
 
 
 def _to_bbox(bounds: dict[str, float], decimal_places: int | None = None) -> BoundingBox:

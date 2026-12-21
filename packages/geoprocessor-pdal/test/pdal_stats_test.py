@@ -34,7 +34,7 @@ def test_parse_pdal_stats_reads_the_bounds(pdal_info: dict[str, Any]) -> None:
     stats = parse_pdal_stats(pdal_info)
 
     assert stats.bbox == (1750000, 5900000.09, 1750099.63, 5900099.99)
-    assert stats.bbox_wgs84 == (174.6865156, -37.0342336, 174.6876553, -37.0333175)
+    assert stats.bbox_wgs84 == (174.6865156, -37.03423362, 174.6876553, -37.03331755)
 
 
 def test_parse_pdal_stats_drops_the_heights_from_the_geometry(pdal_info: dict[str, Any]) -> None:
@@ -45,10 +45,10 @@ def test_parse_pdal_stats_drops_the_heights_from_the_geometry(pdal_info: dict[st
     assert geometry["coordinates"][0][0] == geometry["coordinates"][0][-1]
 
 
-def test_parse_pdal_stats_rounds_the_wgs84_geometry_like_gdalinfo(pdal_info: dict[str, Any]) -> None:
+def test_parse_pdal_stats_rounds_the_wgs84_geometry(pdal_info: dict[str, Any]) -> None:
     geometry = parse_pdal_stats(pdal_info).geometry_wgs84
 
-    assert geometry["coordinates"][0][0] == [174.6865355, -37.0342336]
+    assert geometry["coordinates"][0][0] == [174.68653553, -37.03423362]
 
 
 def test_parse_pdal_stats_reads_the_schema(pdal_info: dict[str, Any]) -> None:
