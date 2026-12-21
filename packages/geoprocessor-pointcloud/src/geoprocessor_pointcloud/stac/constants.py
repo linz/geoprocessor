@@ -4,4 +4,7 @@ POINT_CLOUD = "point-cloud"
 # DOMAINS, the same values as raster's `--domain`
 LAND = "land"
 COASTAL = "coastal"
-DATA_DOMAINS = (LAND, COASTAL)
+DATA_DOMAINS = {
+    LAND: "",
+    COASTAL: "Coastal",
+}

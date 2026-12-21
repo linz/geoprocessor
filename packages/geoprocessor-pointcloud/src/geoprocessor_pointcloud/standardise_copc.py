@@ -97,7 +97,7 @@ def get_args_parser() -> CommonArgumentParser:
         dest="domain",
         help="Dataset domain. Coastal datasets also name the 3D Coastal Mapping point classes.",
         default=LAND,
-        choices=DATA_DOMAINS,
+        choices=DATA_DOMAINS.keys(),
     )
     parser.add_argument(
         "--concurrency",
