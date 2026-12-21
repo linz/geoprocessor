@@ -3,7 +3,7 @@ import os
 from geoprocessor_pointcloud.stac.collection import PointCloudCollection
 from geoprocessor_pointcloud.stac.collection_context import PointCloudCollectionSettings
 from geoprocessor_pointcloud.stac.create_collection import create_collection
-from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, NoItemsError, read_items
+from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, read_items
 from linz_logger import get_log
 
 
@@ -26,9 +26,6 @@ def create_collection_from_items(
         the Collection that was written
     """
     items = read_items(uri, settings.collection_id, concurrency)
-    if not items:
-        get_log().error(f"Collection {settings.collection_id} has no items. Collection will not be created.")
-        raise NoItemsError(f"Collection {settings.collection_id} has no items")
 
     collection = create_collection(items, settings, current_datetime, odr_url)
     destination = os.path.join(uri, COLLECTION_FILE_NAME)
