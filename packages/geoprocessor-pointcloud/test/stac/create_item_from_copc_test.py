@@ -142,7 +142,7 @@ def test_the_item_has_the_point_cloud_fields(copc_file: str, monkeypatch: pytest
     assert stac["properties"]["pc:count"] == 500
     assert stac["properties"]["pc:type"] == "lidar"
     assert stac["properties"]["pc:schemas"] == STATS.schema
-    assert stac["properties"]["pc:density"] == pytest.approx(500 / (99.63 * 99.9))
+    assert stac["properties"]["pc:density"] == round(500 / (99.63 * 99.9), 2)
     assert stac["properties"]["pc:statistics"] == STATS.statistics
     assert "pc:encoding" not in stac["properties"], "removed in the point cloud extension v2.0.0"
 
