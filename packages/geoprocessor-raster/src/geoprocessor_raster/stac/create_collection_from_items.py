@@ -11,7 +11,7 @@ from geoprocessor_common.log.time_helper import time_in_ms
 from geoprocessor_raster.stac.collection import CAPTURE_DATES_FILE_NAME, ImageryCollection
 from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
 from geoprocessor_raster.stac.create_collection import create_collection
-from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, NoItemsError, read_items
+from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, read_items
 from linz_logger import get_log
 from shapely.geometry.base import BaseGeometry
 
@@ -78,12 +78,8 @@ def create_collection_from_items(
     if collection_context.add_capture_dates:
         supplied_capture_area = os.path.join(uri, CAPTURE_DATES_FILE_NAME)
         get_log().info("Using capture dates file to generate capture area", capture_dates_path=supplied_capture_area)
-
     # 1. Items: read, filtered to this Collection and sorted by id, by the core
     items_to_add = read_items(uri, collection_id, concurrency, recursive=True)
-    if not items_to_add:
-        get_log().error(f"Collection {collection_id} has no items. Collection will not be created.")
-        raise NoItemsError(f"Collection {collection_id} has no items")
 
     # 2. Capture area polygons: from the supplied capture area, or else from the footprint files
     polygons = read_capture_area_polygons(uri, supplied_capture_area, concurrency)

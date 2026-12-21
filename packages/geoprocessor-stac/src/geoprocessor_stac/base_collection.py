@@ -320,6 +320,9 @@ def read_items(uri: str, collection_id: str, concurrency: int, recursive: bool =
         concurrency: number of files to read at the same time
         recursive: also read Items in subfolders of `uri`. Defaults to False.
 
+    Raises:
+        NoItemsError: if no Item in `uri` belongs to the Collection
+
     Returns:
         the Items, sorted by id so the Collection links are always in the same order
     """
@@ -340,4 +343,9 @@ def read_items(uri: str, collection_id: str, concurrency: int, recursive: bool =
             get_log().warn(f"skipping: {content.get('collection')} and {collection_id} do not match", file=path)
         else:
             items.append(content)
+
+    if not items:
+        get_log().error(f"Collection {collection_id} has no items. Collection will not be created.")
+        raise NoItemsError(f"Collection {collection_id} has no items")
+
     return sorted(items, key=lambda item: str(item["id"]))
