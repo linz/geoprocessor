@@ -1,11 +1,9 @@
 from importlib.metadata import version
-from typing import TypedDict
 
 from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_pdal.pdal_stats import PointCloudStats
-from geoprocessor_pointcloud.stac.classification import ClassificationClass, get_classification_classes
-from geoprocessor_stac.asset import AssetDict
+from geoprocessor_pointcloud.stac.classification import get_classification_classes
 from geoprocessor_stac.base_item import (
     STACItem,
     STACProcessingSoftwarePdal,
@@ -15,14 +13,6 @@ from geoprocessor_stac.base_item import (
 )
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from linz_logger import get_log
-
-_ClassificationFields = TypedDict("_ClassificationFields", {"classification:classes": list[ClassificationClass]}, total=False)
-
-
-class PointCloudAssetDict(
-    AssetDict, _ClassificationFields
-):  # pylint: disable=inherit-non-class,duplicate-bases  # pylint does not see a TypedDict(...) call as a class
-    """A COPC asset, with the point classes it contains (https://github.com/stac-extensions/classification)."""
 
 
 # pylint: disable=too-many-arguments
@@ -41,9 +31,9 @@ def create_item(
     """Create the STAC Item for a COPC file, with the file as its `data` asset.
 
     The Item has the point cloud extension fields (`pc:count`, `pc:type`, `pc:schemas`, and `pc:density` and
-    `pc:statistics` when PDAL could work them out), and the asset lists the
-    point classes it contains with the classification extension (`classification:classes`). `pc:encoding` was removed
-    in the point cloud extension v2.0.0: the asset media type says the file is COPC.
+    `pc:statistics` when PDAL could work them out), and the point classes it contains with the classification
+    extension (`classification:classes`). `pc:encoding` was removed in the point cloud extension v2.0.0: the asset
+    media type says the file is COPC.
 
     Args:
         asset_path: path of the COPC file (S3 or local)
@@ -64,11 +54,7 @@ def create_item(
     item = STACItem(tile_name, current_datetime)
     asset = create_asset(asset_path, ContentType.COPC.value, checksum, current_datetime, roles=["data"])
     if stats.classification_counts:  # `classification:classes` needs at least one class
-        classified_asset: PointCloudAssetDict = {
-            **asset,
-            "classification:classes": get_classification_classes(stats.classification_counts),
-        }
-        asset = classified_asset
+        item.update_properties({"classification:classes": get_classification_classes(stats.classification_counts)})
         item.add_extension(StacExtensions.classification.value)
     item.add_asset("data", asset)
     software: STACProcessingSoftwarePdal = {

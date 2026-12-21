@@ -28,14 +28,19 @@ SETTINGS = PointCloudCollectionSettings(
 def make_item(id_: str, count: int, classes: dict[int, int], collection_id: str = "01HQRJ") -> dict[str, Any]:
     item = STACItem(id_, NOW)
     item.update_properties({"pc:count": count, "pc:type": "lidar"})
+    if classes:
+        item.update_properties(
+            {
+                "classification:classes": [
+                    {"value": value, "name": f"class-{value}", "count": n} for value, n in classes.items()
+                ]
+            }
+        )
     item.update_datetime("2023-12-31T11:00:00Z", "2024-01-31T11:00:00Z")
     item.update_spatial({"type": "Polygon", "coordinates": []}, (174.7, -41.3, 174.8, -41.2))
     item.add_collection(collection_id)
     stac: dict[str, Any] = {**item.stac}
-    stac["assets"]["data"] = {
-        "href": f"./{id_}.copc.laz",
-        "classification:classes": [{"value": value, "name": f"class-{value}", "count": n} for value, n in classes.items()],
-    }
+    stac["assets"]["data"] = {"href": f"./{id_}.copc.laz"}
     return stac
 
 

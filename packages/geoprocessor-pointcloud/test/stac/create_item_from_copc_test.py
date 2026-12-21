@@ -83,12 +83,17 @@ def test_the_copc_file_is_the_data_asset(copc_file: str, monkeypatch: pytest.Mon
             "file:checksum": fs.multihash(copc_file),
             "created": NOW,
             "updated": NOW,
-            "classification:classes": [
-                {"value": 2, "name": "ground", "title": "Ground", "count": 263, "percentage": 52.6},
-                {"value": 6, "name": "building", "title": "Building", "count": 237, "percentage": 47.4},
-            ],
         }
     }
+
+
+def test_the_item_lists_its_point_classes(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    stac = create_item_stac(copc_file, monkeypatch)
+
+    assert stac["properties"]["classification:classes"] == [
+        {"value": 2, "name": "ground", "title": "Ground", "count": 263, "percentage": 52.6},
+        {"value": 6, "name": "building", "title": "Building", "count": 237, "percentage": 47.4},
+    ]
 
 
 def test_a_known_checksum_is_used_as_it_is(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -170,5 +175,5 @@ def test_the_item_lists_every_extension_it_uses_once(copc_file: str, monkeypatch
 def test_no_classification_without_class_counts(copc_file: str, monkeypatch: pytest.MonkeyPatch) -> None:
     stac = create_item_stac(copc_file, monkeypatch, stats=replace(STATS, classification_counts={}))
 
-    assert "classification:classes" not in stac["assets"]["data"]
+    assert "classification:classes" not in stac["properties"]
     assert StacExtensions.classification.value not in stac["stac_extensions"]

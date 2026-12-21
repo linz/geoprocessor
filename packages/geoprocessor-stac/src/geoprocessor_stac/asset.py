@@ -15,5 +15,5 @@ AssetDict = TypedDict(
     },
 )
 """A STAC Asset (https://github.com/radiantearth/stac-spec/blob/v1.0.0/item-spec/item-spec.md#asset-object),
-with the `file:*` fields of the file extension. A product adds its own fields, e.g. `classification:classes`.
+with the `file:*` fields of the file extension.
 """

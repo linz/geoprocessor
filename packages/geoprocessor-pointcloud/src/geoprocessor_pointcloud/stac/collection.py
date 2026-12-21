@@ -34,9 +34,8 @@ def make_summaries(items: list[dict[str, Any]]) -> dict[str, Any]:
     }
     class_counts: Counter[int] = Counter()
     for item in items:
-        for asset in item["assets"].values():
-            for class_ in asset.get("classification:classes", []):
-                class_counts[class_["value"]] += class_["count"]
+        for class_ in item["properties"].get("classification:classes", []):
+            class_counts[class_["value"]] += class_["count"]
     if class_counts:
         summaries["classification:classes"] = get_classification_classes(dict(class_counts))
     return summaries
