@@ -66,13 +66,31 @@ class PointCloudStats:
 pdal_stats_command = get_pdal_command("info", ["--stats", "--schema", "--filters.stats.count=Classification"])
 
 
-def _to_bbox(bounds: dict[str, float]) -> BoundingBox:
-    return (bounds["minx"], bounds["miny"], bounds["maxx"], bounds["maxy"])
+WGS84_DECIMAL_PLACES = 7
+"""Same precision as `gdalinfo`'s `wgs84Extent`, which raster Items use (about 1 cm)"""
+
+
+def _to_bbox(bounds: dict[str, float], decimal_places: int | None = None) -> BoundingBox:
+    minx, miny, maxx, maxy = bounds["minx"], bounds["miny"], bounds["maxx"], bounds["maxy"]
+    if decimal_places is None:
+        return (minx, miny, maxx, maxy)
+    return (
+        round(minx, decimal_places),
+        round(miny, decimal_places),
+        round(maxx, decimal_places),
+        round(maxy, decimal_places),
+    )
 
 
 def _to_2d_polygon(boundary: dict[str, Any]) -> GeojsonPolygon:
-    """PDAL gives the boundary corners with heights (x, y, z); STAC geometry is 2D."""
-    return {"type": "Polygon", "coordinates": [[[x, y] for x, y, *_ in ring] for ring in boundary["coordinates"]]}
+    """PDAL gives the boundary corners with heights (x, y, z); STAC geometry is 2D, rounded to `WGS84_DECIMAL_PLACES`."""
+    return {
+        "type": "Polygon",
+        "coordinates": [
+            [[round(x, WGS84_DECIMAL_PLACES), round(y, WGS84_DECIMAL_PLACES)] for x, y, *_ in ring]
+            for ring in boundary["coordinates"]
+        ],
+    }
 
 
 def _to_dimension_statistics(statistic: dict[str, Any]) -> DimensionStatistics:
@@ -111,7 +129,7 @@ def parse_pdal_stats(pdal_info: dict[str, Any], path: str | None = None) -> Poin
     return PointCloudStats(
         count=statistics["X"]["count"],
         bbox=_to_bbox(stats["bbox"]["native"]["bbox"]),
-        bbox_wgs84=_to_bbox(stats["bbox"]["EPSG:4326"]["bbox"]),
+        bbox_wgs84=_to_bbox(stats["bbox"]["EPSG:4326"]["bbox"], WGS84_DECIMAL_PLACES),
         geometry_wgs84=_to_2d_polygon(stats["bbox"]["EPSG:4326"]["boundary"]),
         schema=pdal_info["schema"]["dimensions"],
         # `bins` keys are the values as decimals, e.g. {"2.000000": 263}
