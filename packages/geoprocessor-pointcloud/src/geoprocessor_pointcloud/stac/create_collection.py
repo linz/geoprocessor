@@ -43,6 +43,14 @@ def create_collection(
         collection.reset_items()
         collection.reset_extent()
         collection.stac["providers"] = []
+        collection.stac.update(
+            {
+                "linz:lifecycle": settings.lifecycle,
+                "linz:geospatial_category": POINT_CLOUD,
+                "linz:region": settings.region,
+                "linz:security_classification": "unclassified",
+            }
+        )
     else:
         warn_if_delete_existing_items_is_ignored(settings.delete_existing_items, odr_url)
 
@@ -57,14 +65,6 @@ def create_collection(
                 "linz:slug": settings.linz_slug,
             },
         )
-    collection.stac.update(
-        {
-            "linz:lifecycle": settings.lifecycle,
-            "linz:geospatial_category": POINT_CLOUD,
-            "linz:region": settings.region,
-            "linz:security_classification": "unclassified",
-        }
-    )
     # Optional metadata - if not provided, the field will be removed from the Collection, as for raster.
     # On a re-supply, the arguments describe the dataset in full, so a published value must be passed again to keep it.
     if settings.geographic_description:
