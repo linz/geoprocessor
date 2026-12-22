@@ -1,6 +1,6 @@
 from typing import TypedDict
 
-from geoprocessor_pointcloud.stac.constants import COASTAL, LAND
+from geoprocessor_stac.linz_wording import COASTAL, LAND
 
 ASPRS_CLASSES: dict[int, tuple[str, str]] = {
     0: ("never-classified", "Created, never classified"),

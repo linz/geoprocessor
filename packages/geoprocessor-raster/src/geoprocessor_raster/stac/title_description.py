@@ -13,7 +13,6 @@ from geoprocessor_raster.stac.constants import (
     ANCILLARY_AERIAL_PHOTOS,
     ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS,
     DATA_CATEGORIES,
-    DATA_DOMAINS,
     DEM,
     DEM_HILLSHADE,
     DEM_HILLSHADE_IGOR,
@@ -29,6 +28,7 @@ from geoprocessor_raster.stac.constants import (
     URBAN_AERIAL_PHOTOS,
 )
 from geoprocessor_stac.linz_wording import (
+    DATA_DOMAINS,
     HUMAN_READABLE_REGIONS,
     LIFECYCLE_SUFFIXES,
     _capture_years,

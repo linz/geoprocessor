@@ -15,10 +15,6 @@ DSM_HILLSHADE = "dsm-hillshade"
 DSM_HILLSHADE_IGOR = "dsm-hillshade-igor"
 INTENSITY = "intensity"
 
-# DOMAINS
-LAND = "land"
-COASTAL = "coastal"
-
 # BASEMAPS
 BASEMAPS_API_KEY = "d01m8md2xa9fhj49e2v49pwynfm"
 BASEMAPS_CATEGORIES = {
@@ -47,9 +43,4 @@ DATA_CATEGORIES = {
     DSM_HILLSHADE: "DSM Hillshade",
     DSM_HILLSHADE_IGOR: "DSM Hillshade - Igor",
     INTENSITY: "Intensity",
-}
-
-DATA_DOMAINS = {
-    LAND: "",
-    COASTAL: "Coastal",
 }

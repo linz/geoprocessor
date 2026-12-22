@@ -4,7 +4,6 @@ from geoprocessor_common.files import fs
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_pdal.pdal_stats import PointCloudStats
 from geoprocessor_pointcloud.stac.classification import get_class_names, get_classification_classes
-from geoprocessor_pointcloud.stac.constants import LAND
 from geoprocessor_stac.base_item import (
     STACItem,
     STACProcessingSoftwarePdal,
@@ -12,6 +11,7 @@ from geoprocessor_stac.base_item import (
     create_processing,
     get_commit_url,
 )
+from geoprocessor_stac.linz_wording import LAND
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from linz_logger import get_log
 

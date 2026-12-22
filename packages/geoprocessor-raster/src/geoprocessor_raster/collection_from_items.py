@@ -4,9 +4,10 @@ from geoprocessor_common.cli.cli_helper import coalesce_multi_single, empty_str_
 from geoprocessor_common.cli.common_args import CommonArgumentParser
 from geoprocessor_common.data_type import DataType
 from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
-from geoprocessor_raster.stac.constants import DATA_CATEGORIES, DATA_DOMAINS, LAND
+from geoprocessor_raster.stac.constants import DATA_CATEGORIES
 from geoprocessor_raster.stac.create_collection_from_items import create_collection_from_items
 from geoprocessor_stac.cli import add_collection_arguments
+from geoprocessor_stac.linz_wording import DATA_DOMAINS, LAND
 
 
 def get_args_parser() -> CommonArgumentParser:

@@ -35,6 +35,14 @@ LIFECYCLE_SUFFIXES = {
     "ongoing": "- Draft",
 }
 
+# DOMAINS
+LAND = "land"
+COASTAL = "coastal"
+DATA_DOMAINS = {
+    LAND: "",
+    COASTAL: "Coastal",
+}
+
 
 def _capture_years(stac: CollectionDict, used_for: str) -> tuple[int, int]:
     """Get the start and end year of the Collection, in New Zealand time."""
