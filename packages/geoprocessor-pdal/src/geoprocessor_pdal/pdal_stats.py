@@ -1,6 +1,6 @@
 import json
 from dataclasses import dataclass, field
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from geoprocessor_common.geometry import BoundingBox, GeojsonPolygon
 from geoprocessor_pdal.pdal_commands import get_pdal_command, run_pdal
@@ -23,8 +23,8 @@ class DimensionStatistics(TypedDict):
     count: int
     maximum: float
     minimum: float
-    stddev: float
-    variance: float
+    stddev: NotRequired[float]
+    variance: NotRequired[float]
 
 
 @dataclass(frozen=True)
@@ -103,16 +103,20 @@ def _to_dimension_statistics(statistic: dict[str, Any], position: int) -> Dimens
     `position` is the index of the dimension in `pc:schemas`, as the point cloud extension defines it.
     PDAL's own `position` does not follow the schema order, e.g. `ScanAngleRank` is 9 but at index 13.
     """
-    return {
+    dimension_statistics: DimensionStatistics = {
         "name": statistic["name"],
         "position": position,
         "average": statistic["average"],
         "count": statistic["count"],
         "maximum": statistic["maximum"],
         "minimum": statistic["minimum"],
-        "stddev": statistic["stddev"],
-        "variance": statistic["variance"],
     }
+    # PDAL leaves out `stddev` and `variance` when a file has only one point
+    if "stddev" in statistic:
+        dimension_statistics["stddev"] = statistic["stddev"]
+    if "variance" in statistic:
+        dimension_statistics["variance"] = statistic["variance"]
+    return dimension_statistics
 
 
 def parse_pdal_stats(pdal_info: dict[str, Any], path: str | None = None) -> PointCloudStats:
