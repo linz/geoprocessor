@@ -8,7 +8,7 @@ from data_dir import DATA_DIR
 from geoprocessor_common.files.files_helper import get_file_name_from_path
 from geoprocessor_common.geometry import GeojsonPolygon
 from geoprocessor_raster.stac.collection import ImageryCollection
-from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
+from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
 from geoprocessor_raster.stac.item import ImageryItem
 from geoprocessor_raster.testing.generators import any_stac_asset, any_stac_processing
 from geoprocessor_raster.testing.helpers import any_epoch_datetime_string
@@ -183,10 +183,10 @@ def test_update_item_processing_extension(
 
 
 # pylint: disable=duplicate-code
-def test_imagery_add_collection(fake_collection_context: RasterCollectionSettings, subtests: SubTests) -> None:
+def test_imagery_add_collection(fake_collection_settings: RasterCollectionSettings, subtests: SubTests) -> None:
 
     collection = ImageryCollection(
-        context=fake_collection_context,
+        context=fake_collection_settings,
         created_datetime=any_epoch_datetime_string(),
         updated_datetime=any_epoch_datetime_string(),
     )
@@ -198,7 +198,7 @@ def test_imagery_add_collection(fake_collection_context: RasterCollectionSetting
     item.add_collection(collection.stac["id"])
 
     with subtests.test():
-        assert item.stac["collection"] == fake_collection_context.collection_id
+        assert item.stac["collection"] == fake_collection_settings.collection_id
 
     with subtests.test():
         assert {"rel": "collection", "href": "./collection.json", "type": "application/json"} in item.stac["links"]

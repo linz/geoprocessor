@@ -5,7 +5,7 @@ from typing import Any
 
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string
 from geoprocessor_raster.stac.collection import ImageryCollection
-from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
+from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
 from geoprocessor_raster.stac.constants import BASEMAPS_API_KEY
 from geoprocessor_raster.stac.create_collection import create_collection
 from geoprocessor_raster.testing.helpers import any_epoch_datetime, any_epoch_datetime_string
@@ -15,7 +15,7 @@ from geoprocessor_stac.util.stac_extensions import StacExtensions
 from pytest_subtests import SubTests
 
 
-def test_create_collection(fake_collection_context: RasterCollectionSettings, subtests: SubTests) -> None:
+def test_create_collection(fake_collection_settings: RasterCollectionSettings, subtests: SubTests) -> None:
     current_datetime = any_epoch_datetime_string()
     fake_item = {
         "type": "Feature",
@@ -26,7 +26,7 @@ def test_create_collection(fake_collection_context: RasterCollectionSettings, su
     }
 
     collection = create_collection(
-        collection_context=fake_collection_context,
+        collection_settings=fake_collection_settings,
         current_datetime=current_datetime,
         stac_items=[fake_item],
         item_polygons=[],
@@ -34,7 +34,7 @@ def test_create_collection(fake_collection_context: RasterCollectionSettings, su
     )
 
     with subtests.test("collection ID"):
-        assert collection.stac["id"] == fake_collection_context.collection_id
+        assert collection.stac["id"] == fake_collection_settings.collection_id
 
     with subtests.test("created datetime"):
         assert collection.stac["created"] == current_datetime
@@ -44,9 +44,9 @@ def test_create_collection(fake_collection_context: RasterCollectionSettings, su
 
 
 def test_create_collection_no_basemaps_links_for_excluded_category(
-    fake_collection_context: RasterCollectionSettings, subtests: SubTests
+    fake_collection_settings: RasterCollectionSettings, subtests: SubTests
 ) -> None:
-    fake_collection_context.category = "near-infrared-aerial-photos"
+    fake_collection_settings.category = "near-infrared-aerial-photos"
     current_datetime = any_epoch_datetime_string()
     fake_item = {
         "type": "Feature",
@@ -57,7 +57,7 @@ def test_create_collection_no_basemaps_links_for_excluded_category(
     }
 
     collection = create_collection(
-        collection_context=fake_collection_context,
+        collection_settings=fake_collection_settings,
         current_datetime=current_datetime,
         stac_items=[fake_item],
         item_polygons=[],
@@ -71,8 +71,8 @@ def test_create_collection_no_basemaps_links_for_excluded_category(
         assert StacExtensions.web_map_links.value not in collection.stac.get("stac_extensions", [])
 
 
-def test_create_collection_adds_basemaps_links(fake_collection_context: RasterCollectionSettings) -> None:
-    fake_collection_context.linz_slug = "christchurch_2025_0.075m"
+def test_create_collection_adds_basemaps_links(fake_collection_settings: RasterCollectionSettings) -> None:
+    fake_collection_settings.linz_slug = "christchurch_2025_0.075m"
     fake_item = {
         "type": "Feature",
         "id": "fake_item",
@@ -82,7 +82,7 @@ def test_create_collection_adds_basemaps_links(fake_collection_context: RasterCo
     }
 
     collection = create_collection(
-        collection_context=fake_collection_context,
+        collection_settings=fake_collection_settings,
         current_datetime=any_epoch_datetime_string(),
         stac_items=[fake_item],
         item_polygons=[],
@@ -126,7 +126,7 @@ def test_create_collection_adds_basemaps_links(fake_collection_context: RasterCo
 
 
 def test_create_collection_resupply(
-    fake_collection_context: RasterCollectionSettings,
+    fake_collection_settings: RasterCollectionSettings,
     subtests: SubTests,
     tmp_path: Path,
 ) -> None:
@@ -135,8 +135,8 @@ def test_create_collection_resupply(
     existing_collection_content = {
         "type": "Collection",
         "stac_version": STAC_VERSION,
-        "id": fake_collection_context.collection_id,
-        "linz:slug": fake_collection_context.linz_slug,
+        "id": fake_collection_settings.collection_id,
+        "linz:slug": fake_collection_settings.linz_slug,
         "created": created_datetime_string,
         "updated": created_datetime_string,
         "links": [
@@ -162,7 +162,7 @@ def test_create_collection_resupply(
     }
 
     collection = create_collection(
-        collection_context=fake_collection_context,
+        collection_settings=fake_collection_settings,
         current_datetime=updated_datetime_string,
         stac_items=[fake_item],
         item_polygons=[],
@@ -178,7 +178,7 @@ def test_create_collection_resupply(
 
 
 def test_create_collection_resupply_add_items(
-    fake_collection_context: RasterCollectionSettings,
+    fake_collection_settings: RasterCollectionSettings,
     subtests: SubTests,
     tmp_path: Path,
 ) -> None:
@@ -207,8 +207,8 @@ def test_create_collection_resupply_add_items(
     existing_collection_content = {
         "type": "Collection",
         "stac_version": STAC_VERSION,
-        "id": fake_collection_context.collection_id,
-        "linz:slug": fake_collection_context.linz_slug,
+        "id": fake_collection_settings.collection_id,
+        "linz:slug": fake_collection_settings.linz_slug,
         "links": [
             {
                 "rel": "root",
@@ -246,7 +246,7 @@ def test_create_collection_resupply_add_items(
     updated_datetime_string = any_epoch_datetime_string()
 
     collection = create_collection(
-        collection_context=fake_collection_context,
+        collection_settings=fake_collection_settings,
         current_datetime=updated_datetime_string,
         stac_items=[item_to_add],
         item_polygons=[],
@@ -266,12 +266,12 @@ def test_create_collection_resupply_add_items(
 
 
 def test_create_collection_resupply_delete_existing_items(
-    fake_collection_context: RasterCollectionSettings,
+    fake_collection_settings: RasterCollectionSettings,
     subtests: SubTests,
     tmp_path: Path,
 ) -> None:
     created_datetime_string = any_epoch_datetime_string()
-    fake_collection_context.delete_existing_items = True
+    fake_collection_settings.delete_existing_items = True
     existing_item_path = tmp_path / "item_a.json"
     existing_item = {
         "type": "Feature",
@@ -295,8 +295,8 @@ def test_create_collection_resupply_delete_existing_items(
     existing_collection_content = {
         "type": "Collection",
         "stac_version": STAC_VERSION,
-        "id": fake_collection_context.collection_id,
-        "linz:slug": fake_collection_context.linz_slug,
+        "id": fake_collection_settings.collection_id,
+        "linz:slug": fake_collection_settings.linz_slug,
         "links": [
             {
                 "rel": "root",
@@ -334,7 +334,7 @@ def test_create_collection_resupply_delete_existing_items(
     updated_datetime_string = any_epoch_datetime_string()
 
     collection = create_collection(
-        collection_context=fake_collection_context,
+        collection_settings=fake_collection_settings,
         current_datetime=updated_datetime_string,
         stac_items=[item_to_add],
         item_polygons=[],
@@ -358,7 +358,7 @@ def test_create_collection_resupply_delete_existing_items(
 
 
 def test_create_collection_resupply_keep_desc_title(
-    fake_collection_context: RasterCollectionSettings,
+    fake_collection_settings: RasterCollectionSettings,
     tmp_path: Path,
 ) -> None:
     created_datetime = any_epoch_datetime()
@@ -366,10 +366,10 @@ def test_create_collection_resupply_keep_desc_title(
     existing_collection_content = {
         "type": "Collection",
         "stac_version": STAC_VERSION,
-        "id": fake_collection_context.collection_id,
+        "id": fake_collection_settings.collection_id,
         "description": "existing description",
         "title": "existing title",
-        "linz:slug": fake_collection_context.linz_slug,
+        "linz:slug": fake_collection_settings.linz_slug,
         "created": created_datetime_string,
         "updated": created_datetime_string,
         "links": [
@@ -394,10 +394,10 @@ def test_create_collection_resupply_keep_desc_title(
         "bbox": [174.5656855, -41.1625951, 174.8593132, -40.8342068],
     }
 
-    fake_collection_context.keep_description = True
-    fake_collection_context.keep_title = True
+    fake_collection_settings.keep_description = True
+    fake_collection_settings.keep_title = True
     collection = create_collection(
-        collection_context=fake_collection_context,
+        collection_settings=fake_collection_settings,
         current_datetime=updated_datetime_string,
         stac_items=[fake_item],
         item_polygons=[],
@@ -409,7 +409,7 @@ def test_create_collection_resupply_keep_desc_title(
     assert collection.stac["title"] == existing_collection_content["title"]
 
 
-def test_create_collection_new_keep_desc_title(fake_collection_context: RasterCollectionSettings) -> None:
+def test_create_collection_new_keep_desc_title(fake_collection_settings: RasterCollectionSettings) -> None:
     current_datetime = any_epoch_datetime_string()
     fake_item = {
         "type": "Feature",
@@ -418,11 +418,11 @@ def test_create_collection_new_keep_desc_title(fake_collection_context: RasterCo
         "links": [{"href": "./fake_item.json", "rel": "self", "type": "application/geo+json"}],
         "bbox": [174.5656855, -41.1625951, 174.8593132, -40.8342068],
     }
-    fake_collection_context.keep_description = True
-    fake_collection_context.keep_title = True
+    fake_collection_settings.keep_description = True
+    fake_collection_settings.keep_title = True
     # create_collection without ODR URL
     collection = create_collection(
-        collection_context=fake_collection_context,
+        collection_settings=fake_collection_settings,
         current_datetime=current_datetime,
         stac_items=[fake_item],
         item_polygons=[],

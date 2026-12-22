@@ -9,7 +9,7 @@ from geoprocessor_common.files.fs import list_file_names
 from geoprocessor_common.files.fs_s3 import bucket_name_from_path, get_object_parallel_multithreading, prefix_from_path, read
 from geoprocessor_common.log.time_helper import time_in_ms
 from geoprocessor_raster.stac.collection import CAPTURE_DATES_FILE_NAME, ImageryCollection
-from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
+from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
 from geoprocessor_raster.stac.create_collection import create_collection
 from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, read_items
 from linz_logger import get_log
@@ -42,7 +42,7 @@ def read_capture_area_polygons(uri: str, supplied_capture_area: str | None, conc
 
 # pylint: disable=too-many-positional-arguments
 def create_collection_from_items(
-    collection_context: RasterCollectionSettings,
+    collection_settings: RasterCollectionSettings,
     uri: str,
     concurrency: int,
     current_datetime: str,
@@ -52,17 +52,17 @@ def create_collection_from_items(
 ) -> ImageryCollection:
     """Create a STAC Collection from the STAC Items already written to `uri`, and write it alongside them.
 
-    Items whose `collection` does not match `collection_context.collection_id` are skipped. Unless a
+    Items whose `collection` does not match `collection_settings.collection_id` are skipped. Unless a
     capture area is supplied, one is generated from any footprint files found next to the Items.
 
     Args:
-        collection_context: context to create the Collection, including the Collection ID to match Items against
+        collection_settings: context to create the Collection, including the Collection ID to match Items against
         uri: s3 path holding the STAC Items, and the write location of the Collection
         concurrency: number of files to read concurrently
         current_datetime: date and time for setting consistent update and/or creation timestamps
         odr_url: S3 URL of the already published dataset (if this is a resupply). Defaults to None.
         supplied_capture_area: s3 path to an externally supplied EPSG:4326 capture area. Defaults to None.
-            Ignored if `collection_context.add_capture_dates` is set, which supplies the capture area
+            Ignored if `collection_settings.add_capture_dates` is set, which supplies the capture area
             from the Collection's capture dates file.
         simplified_capture_area: whether the Item footprints have been simplified. Defaults to False.
 
@@ -73,9 +73,9 @@ def create_collection_from_items(
         the ImageryCollection that was written
     """
     start_time = time_in_ms()
-    collection_id = collection_context.collection_id
+    collection_id = collection_settings.collection_id
 
-    if collection_context.add_capture_dates:
+    if collection_settings.add_capture_dates:
         supplied_capture_area = os.path.join(uri, CAPTURE_DATES_FILE_NAME)
         get_log().info("Using capture dates file to generate capture area", capture_dates_path=supplied_capture_area)
     # 1. Items: read, filtered to this Collection and sorted by id, by the core
@@ -85,7 +85,7 @@ def create_collection_from_items(
     polygons = read_capture_area_polygons(uri, supplied_capture_area, concurrency)
 
     collection = create_collection(
-        collection_context=collection_context,
+        collection_settings=collection_settings,
         current_datetime=current_datetime,
         stac_items=items_to_add,
         item_polygons=polygons,

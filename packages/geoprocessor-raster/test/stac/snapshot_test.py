@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 from data_dir import DATA_DIR
 from geoprocessor_common.data_type import DataType
-from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
+from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
 from geoprocessor_raster.stac.create_collection import create_collection
 from geoprocessor_raster.stac.create_item import create_item
 from geoprocessor_raster.testing.generators import any_gdal_processing_package
@@ -124,7 +124,7 @@ def run_case(name: str, context: RasterCollectionSettings, tmp_path: Path, with_
     polygons = [shape(item["geometry"]) for item in items] if with_capture_area else []
 
     collection = create_collection(
-        collection_context=context,
+        collection_settings=context,
         current_datetime=CREATED,
         stac_items=items,
         item_polygons=polygons,
@@ -209,7 +209,7 @@ def test_snapshot_resupply(tmp_path: Path) -> None:
         make_item("BQ31_5000_0102", GEOMETRY_B, CHECKSUM_B, context.collection_id),
     ]
     first_collection = create_collection(
-        collection_context=context,
+        collection_settings=context,
         current_datetime=CREATED,
         stac_items=first_items,
         item_polygons=[shape(item["geometry"]) for item in first_items],
@@ -226,7 +226,7 @@ def test_snapshot_resupply(tmp_path: Path) -> None:
     target = tmp_path / "target"
     target.mkdir()
     collection = create_collection(
-        collection_context=context,
+        collection_settings=context,
         current_datetime=UPDATED,
         stac_items=[resupplied_item],
         item_polygons=[shape(resupplied_item["geometry"])],

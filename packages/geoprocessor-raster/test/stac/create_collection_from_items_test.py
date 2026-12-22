@@ -9,7 +9,7 @@ from boto3 import client
 from geoprocessor_common.files.fs_s3 import write
 from geoprocessor_common.geometry import GeojsonPolygon
 from geoprocessor_raster.stac.collection import ImageryCollection
-from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
+from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
 from geoprocessor_raster.stac.create_collection_from_items import create_collection_from_items
 from geoprocessor_raster.stac.item import ImageryItem
 from geoprocessor_raster.testing.generators import any_stac_asset, any_stac_processing
@@ -49,7 +49,7 @@ def setup() -> Iterator[ImageryItem]:
 
 
 @mock_aws
-def test_should_create_collection_file(item: ImageryItem, fake_collection_context: RasterCollectionSettings) -> None:
+def test_should_create_collection_file(item: ImageryItem, fake_collection_settings: RasterCollectionSettings) -> None:
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -57,7 +57,7 @@ def test_should_create_collection_file(item: ImageryItem, fake_collection_contex
     write("s3://stacfiles/item.json", dict_to_json_bytes(item.stac))
 
     create_collection_from_items(
-        collection_context=replace(fake_collection_context, collection_id="abc"),
+        collection_settings=replace(fake_collection_settings, collection_id="abc"),
         uri=URI,
         concurrency=CONCURRENCY,
         current_datetime=any_epoch_datetime_string(),
@@ -69,7 +69,7 @@ def test_should_create_collection_file(item: ImageryItem, fake_collection_contex
 
 
 @mock_aws
-def test_should_create_coastal_collection_file(item: ImageryItem, fake_collection_context: RasterCollectionSettings) -> None:
+def test_should_create_coastal_collection_file(item: ImageryItem, fake_collection_settings: RasterCollectionSettings) -> None:
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -77,7 +77,7 @@ def test_should_create_coastal_collection_file(item: ImageryItem, fake_collectio
     write("s3://stacfiles/item.json", dict_to_json_bytes(item.stac))
 
     create_collection_from_items(
-        collection_context=replace(fake_collection_context, collection_id="abc", category="dem", domain="coastal"),
+        collection_settings=replace(fake_collection_settings, collection_id="abc", category="dem", domain="coastal"),
         uri=URI,
         concurrency=CONCURRENCY,
         current_datetime=any_epoch_datetime_string(),
@@ -90,7 +90,7 @@ def test_should_create_coastal_collection_file(item: ImageryItem, fake_collectio
 
 @mock_aws
 def test_should_fail_if_collection_has_no_matching_items(
-    item: ImageryItem, fake_collection_context: RasterCollectionSettings, capsys: CaptureFixture[str], subtests: SubTests
+    item: ImageryItem, fake_collection_settings: RasterCollectionSettings, capsys: CaptureFixture[str], subtests: SubTests
 ) -> None:
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
@@ -103,7 +103,7 @@ def test_should_fail_if_collection_has_no_matching_items(
 
     with raises(NoItemsError):
         create_collection_from_items(
-            collection_context=replace(fake_collection_context, collection_id=collection_id),
+            collection_settings=replace(fake_collection_settings, collection_id=collection_id),
             uri=URI,
             concurrency=CONCURRENCY,
             current_datetime=any_epoch_datetime_string(),
@@ -118,18 +118,18 @@ def test_should_fail_if_collection_has_no_matching_items(
 
 
 @mock_aws
-def test_should_not_add_if_not_item(fake_collection_context: RasterCollectionSettings, capsys: CaptureFixture[str]) -> None:
+def test_should_not_add_if_not_item(fake_collection_settings: RasterCollectionSettings, capsys: CaptureFixture[str]) -> None:
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
     # A JSON file that is not a STAC Item (a Collection, under another name than collection.json)
-    not_an_item = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
+    not_an_item = ImageryCollection(fake_collection_settings, any_epoch_datetime_string(), any_epoch_datetime_string())
     write("s3://stacfiles/not-an-item.json", dict_to_json_bytes(not_an_item.stac))
-    assert fake_collection_context.collection_id is not None
+    assert fake_collection_settings.collection_id is not None
 
     with raises(NoItemsError):
         create_collection_from_items(
-            collection_context=fake_collection_context,
+            collection_settings=fake_collection_settings,
             uri=URI,
             concurrency=CONCURRENCY,
             current_datetime=any_epoch_datetime_string(),
@@ -139,13 +139,13 @@ def test_should_not_add_if_not_item(fake_collection_context: RasterCollectionSet
 
 
 @mock_aws
-def test_should_fail_if_uri_has_no_files(fake_collection_context: RasterCollectionSettings) -> None:
+def test_should_fail_if_uri_has_no_files(fake_collection_settings: RasterCollectionSettings) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
 
     with raises(NoItemsError):
         create_collection_from_items(
-            collection_context=fake_collection_context,
+            collection_settings=fake_collection_settings,
             uri=URI,
             concurrency=CONCURRENCY,
             current_datetime=any_epoch_datetime_string(),
@@ -154,7 +154,7 @@ def test_should_fail_if_uri_has_no_files(fake_collection_context: RasterCollecti
 
 @mock_aws
 def test_should_read_items_in_subdirectories_of_uri(
-    item: ImageryItem, fake_collection_context: RasterCollectionSettings
+    item: ImageryItem, fake_collection_settings: RasterCollectionSettings
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -162,7 +162,7 @@ def test_should_read_items_in_subdirectories_of_uri(
     write("s3://stacfiles/flat/sub/item.json", dict_to_json_bytes(item.stac))
 
     create_collection_from_items(
-        collection_context=replace(fake_collection_context, collection_id="abc"),
+        collection_settings=replace(fake_collection_settings, collection_id="abc"),
         uri="s3://stacfiles/flat",
         concurrency=CONCURRENCY,
         current_datetime=any_epoch_datetime_string(),
@@ -173,7 +173,7 @@ def test_should_read_items_in_subdirectories_of_uri(
 
 
 @mock_aws
-def test_should_determine_dates_from_items(item: ImageryItem, fake_collection_context: RasterCollectionSettings) -> None:
+def test_should_determine_dates_from_items(item: ImageryItem, fake_collection_settings: RasterCollectionSettings) -> None:
     # Mock AWS S3
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -184,7 +184,7 @@ def test_should_determine_dates_from_items(item: ImageryItem, fake_collection_co
     write("s3://stacfiles/item_b.json", dict_to_json_bytes(item.stac))
 
     create_collection_from_items(
-        collection_context=replace(fake_collection_context, collection_id="abc"),
+        collection_settings=replace(fake_collection_settings, collection_id="abc"),
         uri=URI,
         concurrency=CONCURRENCY,
         current_datetime=any_epoch_datetime_string(),
@@ -197,7 +197,7 @@ def test_should_determine_dates_from_items(item: ImageryItem, fake_collection_co
 
 @mock_aws
 def test_should_accept_simplified_capture_area_flag(
-    item: ImageryItem, fake_collection_context: RasterCollectionSettings
+    item: ImageryItem, fake_collection_settings: RasterCollectionSettings
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -227,7 +227,7 @@ def test_should_accept_simplified_capture_area_flag(
     write("s3://stacfiles/item_footprint.geojson", dict_to_json_bytes(footprint))
 
     create_collection_from_items(
-        collection_context=replace(fake_collection_context, collection_id="abc"),
+        collection_settings=replace(fake_collection_settings, collection_id="abc"),
         uri=URI,
         concurrency=CONCURRENCY,
         current_datetime=any_epoch_datetime_string(),
@@ -249,7 +249,7 @@ def test_should_accept_simplified_capture_area_flag(
 
 @mock_aws
 def test_should_use_capture_dates_for_capture_area(
-    item: ImageryItem, fake_collection_context: RasterCollectionSettings
+    item: ImageryItem, fake_collection_settings: RasterCollectionSettings
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -301,7 +301,7 @@ def test_should_use_capture_dates_for_capture_area(
     write("s3://stacfiles/item_footprint.geojson", dict_to_json_bytes(footprint))
 
     create_collection_from_items(
-        collection_context=replace(fake_collection_context, collection_id="abc", add_capture_dates=True),
+        collection_settings=replace(fake_collection_settings, collection_id="abc", add_capture_dates=True),
         uri=URI,
         concurrency=CONCURRENCY,
         current_datetime=any_epoch_datetime_string(),
@@ -316,7 +316,7 @@ def test_should_use_capture_dates_for_capture_area(
 
 @mock_aws
 def test_should_fail_when_capture_dates_file_missing(
-    item: ImageryItem, fake_collection_context: RasterCollectionSettings, capsys: CaptureFixture[str]
+    item: ImageryItem, fake_collection_settings: RasterCollectionSettings, capsys: CaptureFixture[str]
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -325,7 +325,7 @@ def test_should_fail_when_capture_dates_file_missing(
 
     with raises(Exception):
         create_collection_from_items(
-            collection_context=replace(fake_collection_context, collection_id="abc", add_capture_dates=True),
+            collection_settings=replace(fake_collection_settings, collection_id="abc", add_capture_dates=True),
             uri=URI,
             concurrency=CONCURRENCY,
             current_datetime=any_epoch_datetime_string(),

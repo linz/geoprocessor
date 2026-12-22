@@ -8,7 +8,7 @@ The naming rules come from:
 from typing import TypedDict
 
 from geoprocessor_raster.stac.collection import ImageryCollectionDict
-from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
+from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
 from geoprocessor_raster.stac.constants import (
     ANCILLARY_AERIAL_PHOTOS,
     ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS,

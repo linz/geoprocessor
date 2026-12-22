@@ -1,7 +1,7 @@
 from typing import Any
 
 from geoprocessor_pointcloud.stac.collection import PointCloudCollection, make_summaries
-from geoprocessor_pointcloud.stac.collection_context import PointCloudCollectionSettings
+from geoprocessor_pointcloud.stac.collection_settings import PointCloudCollectionSettings
 from geoprocessor_pointcloud.stac.constants import POINT_CLOUD
 from geoprocessor_pointcloud.stac.title_description import make_description, make_title
 from geoprocessor_stac.base_collection import (

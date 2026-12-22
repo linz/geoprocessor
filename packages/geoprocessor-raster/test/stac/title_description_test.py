@@ -5,7 +5,7 @@ from decimal import Decimal
 import pytest
 from geoprocessor_common.data_type import DataType
 from geoprocessor_raster.stac.collection import ImageryCollection
-from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
+from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
 from geoprocessor_raster.stac.title_description import MissingMetadataError, make_description, make_title
 from geoprocessor_raster.testing.helpers import any_epoch_datetime_string, fake_linz_slug
 from pytest import mark, param
@@ -535,29 +535,29 @@ def test_set_title_set_description(
         assert collection.stac["description"] == expected_description
 
 
-def test_set_title_set_description_long_date(fake_collection_context: RasterCollectionSettings, subtests: SubTests) -> None:
-    fake_collection_context.category = "rural-aerial-photos"
-    fake_collection_context.historic_survey_number = None
-    collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
+def test_set_title_set_description_long_date(fake_collection_settings: RasterCollectionSettings, subtests: SubTests) -> None:
+    fake_collection_settings.category = "rural-aerial-photos"
+    fake_collection_settings.historic_survey_number = None
+    collection = ImageryCollection(fake_collection_settings, any_epoch_datetime_string(), any_epoch_datetime_string())
     collection.update_extent(interval=["2022-12-31T11:00:00Z", "2024-12-30T11:00:00Z"])
 
     with subtests.test(msg="title"):
-        collection.stac["title"] = make_title(collection.stac, fake_collection_context)
+        collection.stac["title"] = make_title(collection.stac, fake_collection_settings)
         assert collection.stac["title"] == "Hawke's Bay 0.3m Rural Aerial Photos (2023-2024)"
     with subtests.test(msg="description"):
-        collection.stac["description"] = make_description(collection.stac, fake_collection_context)
+        collection.stac["description"] = make_description(collection.stac, fake_collection_settings)
         assert (
             collection.stac["description"]
             == "Orthophotography within the Hawke's Bay region captured in the 2023-2024 flying season."
         )
 
 
-def test_get_title_historic_imagery_with_missing_number(fake_collection_context: RasterCollectionSettings) -> None:
-    fake_collection_context.category = "scanned-aerial-photos"
-    fake_collection_context.historic_survey_number = None
-    collection = ImageryCollection(fake_collection_context, any_epoch_datetime_string(), any_epoch_datetime_string())
+def test_get_title_historic_imagery_with_missing_number(fake_collection_settings: RasterCollectionSettings) -> None:
+    fake_collection_settings.category = "scanned-aerial-photos"
+    fake_collection_settings.historic_survey_number = None
+    collection = ImageryCollection(fake_collection_settings, any_epoch_datetime_string(), any_epoch_datetime_string())
     collection.update_extent(interval=["2022-12-31T11:00:00Z", "2023-12-30T11:00:00Z"])
     with pytest.raises(MissingMetadataError) as excinfo:
-        collection.stac["title"] = make_title(collection.stac, fake_collection_context)
+        collection.stac["title"] = make_title(collection.stac, fake_collection_settings)
 
     assert "historic_survey_number" in str(excinfo.value)

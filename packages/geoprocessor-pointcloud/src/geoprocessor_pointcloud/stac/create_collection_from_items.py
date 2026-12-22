@@ -1,7 +1,7 @@
 import os
 
 from geoprocessor_pointcloud.stac.collection import PointCloudCollection
-from geoprocessor_pointcloud.stac.collection_context import PointCloudCollectionSettings
+from geoprocessor_pointcloud.stac.collection_settings import PointCloudCollectionSettings
 from geoprocessor_pointcloud.stac.create_collection import create_collection
 from geoprocessor_stac.base_collection import COLLECTION_FILE_NAME, read_items
 from linz_logger import get_log

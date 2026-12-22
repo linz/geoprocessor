@@ -8,7 +8,7 @@ from geoprocessor_common.files import checksum
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_common.files.fs import exists, read, write
 from geoprocessor_raster.stac.capture_area import generate_capture_area
-from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
+from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
 from geoprocessor_raster.stac.constants import (
     ANCILLARY_NEAR_INFRARED_AERIAL_PHOTOS,
     BASEMAPS_API_KEY,

@@ -7,7 +7,7 @@ from typing import Iterator
 import pytest
 from geoprocessor_common.data_type import DataType
 from geoprocessor_common.datetimes import format_rfc_3339_datetime_string
-from geoprocessor_raster.stac.collection_context import RasterCollectionSettings
+from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
 
 
 def fake_linz_slug() -> str:
@@ -34,7 +34,7 @@ def any_epoch_datetime_string() -> str:
     return format_rfc_3339_datetime_string(any_epoch_datetime())
 
 
-def any_collection_context() -> RasterCollectionSettings:
+def any_collection_settings() -> RasterCollectionSettings:
     return RasterCollectionSettings(
         category="rural-aerial-photos",
         domain="land",
@@ -48,5 +48,5 @@ def any_collection_context() -> RasterCollectionSettings:
 
 
 @pytest.fixture
-def fake_collection_context() -> Iterator[RasterCollectionSettings]:
-    yield any_collection_context()
+def fake_collection_settings() -> Iterator[RasterCollectionSettings]:
+    yield any_collection_settings()
