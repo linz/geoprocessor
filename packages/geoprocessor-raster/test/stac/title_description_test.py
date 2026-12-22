@@ -7,7 +7,7 @@ from geoprocessor_common.data_type import DataType
 from geoprocessor_raster.stac.collection import ImageryCollection
 from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
 from geoprocessor_raster.stac.title_description import MissingMetadataError, make_description, make_title
-from geoprocessor_raster.testing.helpers import any_epoch_datetime_string, fake_linz_slug
+from helpers import any_epoch_datetime_string, fake_linz_slug
 from pytest import mark, param
 from pytest_subtests import SubTests
 

@@ -8,6 +8,7 @@ from tempfile import mkdtemp
 from typing import Literal
 
 import shapely.geometry
+from generators import any_stac_processing
 from geoprocessor_common.data_type import DataType
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_common.files.fs import read, write
@@ -17,12 +18,11 @@ from geoprocessor_raster.stac.collection_settings import RasterCollectionSetting
 from geoprocessor_raster.stac.constants import BASEMAPS_API_KEY
 from geoprocessor_raster.stac.item import ImageryItem, STACAsset
 from geoprocessor_raster.stac.title_description import make_description, make_title
-from geoprocessor_raster.testing.generators import any_stac_processing
-from geoprocessor_raster.testing.helpers import any_epoch_datetime_string, fake_linz_slug
 from geoprocessor_stac.link import LinkDict
 from geoprocessor_stac.provider import ProviderRole
 from geoprocessor_stac.util.STAC_VERSION import STAC_VERSION
 from geoprocessor_stac.util.stac_extensions import StacExtensions
+from helpers import any_epoch_datetime_string, fake_linz_slug
 from pytest import CaptureFixture
 from pytest_subtests import SubTests
 
