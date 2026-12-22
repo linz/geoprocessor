@@ -97,11 +97,15 @@ def _to_2d_polygon(boundary: dict[str, Any]) -> GeojsonPolygon:
     }
 
 
-def _to_dimension_statistics(statistic: dict[str, Any]) -> DimensionStatistics:
-    """Keep the fields `pc:statistics` defines, e.g. drop the Classification `bins`."""
+def _to_dimension_statistics(statistic: dict[str, Any], position: int) -> DimensionStatistics:
+    """Keep the fields `pc:statistics` defines, e.g. drop the Classification `bins`.
+
+    `position` is the index of the dimension in `pc:schemas`, as the point cloud extension defines it.
+    PDAL's own `position` does not follow the schema order, e.g. `ScanAngleRank` is 9 but at index 13.
+    """
     return {
         "name": statistic["name"],
-        "position": statistic["position"],
+        "position": position,
         "average": statistic["average"],
         "count": statistic["count"],
         "maximum": statistic["maximum"],
@@ -127,6 +131,8 @@ def parse_pdal_stats(pdal_info: dict[str, Any], path: str | None = None) -> Poin
     """
     stats = pdal_info["stats"]
     statistics = {statistic["name"]: statistic for statistic in stats["statistic"]}
+    schema = pdal_info["schema"]["dimensions"]
+    positions = {dimension["name"]: index for index, dimension in enumerate(schema)}
     if "EPSG:4326" not in stats["bbox"]:
         raise ValueError(f"PDAL reported no WGS84 bounds, the file may have no CRS: {path or pdal_info.get('filename')}")
 
@@ -135,12 +141,12 @@ def parse_pdal_stats(pdal_info: dict[str, Any], path: str | None = None) -> Poin
         bbox=_to_bbox(stats["bbox"]["native"]["bbox"]),
         bbox_wgs84=_to_bbox(stats["bbox"]["EPSG:4326"]["bbox"], WGS84_DECIMAL_PLACES),
         geometry_wgs84=_to_2d_polygon(stats["bbox"]["EPSG:4326"]["boundary"]),
-        schema=pdal_info["schema"]["dimensions"],
+        schema=schema,
         # `bins` keys are the values as decimals, e.g. {"2.000000": 263}
         classification_counts={
             int(float(value)): count for value, count in statistics.get("Classification", {}).get("bins", {}).items()
         },
-        statistics=[_to_dimension_statistics(statistic) for statistic in stats["statistic"]],
+        statistics=[_to_dimension_statistics(statistic, positions[statistic["name"]]) for statistic in stats["statistic"]],
     )
 
 

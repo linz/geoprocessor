@@ -81,6 +81,14 @@ def test_parse_pdal_stats_reads_the_statistics_of_each_dimension(pdal_info: dict
     }
 
 
+def test_parse_pdal_stats_statistics_positions_follow_the_schema(pdal_info: dict[str, Any]) -> None:
+    stats = parse_pdal_stats(pdal_info)
+    schema_names = [dimension["name"] for dimension in stats.schema]
+
+    for statistic in stats.statistics:
+        assert schema_names[statistic["position"]] == statistic["name"]
+
+
 def test_parse_pdal_stats_statistics_drop_the_classification_bins(pdal_info: dict[str, Any]) -> None:
     classification = next(s for s in parse_pdal_stats(pdal_info).statistics if s["name"] == "Classification")
 
