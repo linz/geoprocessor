@@ -1,3 +1,4 @@
+import json
 from dataclasses import replace
 from importlib.metadata import version
 from pathlib import Path
@@ -54,9 +55,13 @@ def fixture_copc_file(tmp_path: Path) -> str:
 def create_item_stac(
     copc_file: str,
     monkeypatch: pytest.MonkeyPatch,
+    *,
     asset_checksum: str | None = None,
     stats: PointCloudStats = STATS,
     domain: str = "land",
+    current_datetime: str = NOW,
+    end_datetime: str = "2024-02-01T00:00:00Z",
+    odr_url: str | None = None,
 ) -> dict[str, Any]:
     monkeypatch.setenv("GIT_HASH", "abc123")
     monkeypatch.setenv("GIT_VERSION", "v11.3.0")
@@ -67,10 +72,11 @@ def create_item_stac(
         ItemSettings(
             collection_id="01HQRJ",
             start_datetime="2024-01-01T00:00:00Z",
-            end_datetime="2024-02-01T00:00:00Z",
-            current_datetime=NOW,
+            end_datetime=end_datetime,
+            current_datetime=current_datetime,
             pdal_version="pdal 2.10.2",
             domain=domain,
+            odr_url=odr_url,
         ),
         asset_checksum=asset_checksum,
     )
@@ -194,3 +200,75 @@ def test_no_classification_without_class_counts(copc_file: str, monkeypatch: pyt
 
     assert "classification:classes" not in stac["properties"]
     assert StacExtensions.classification.value not in stac["stac_extensions"]
+
+
+RESUPPLY_NOW = "2026-12-23T00:00:00Z"
+
+
+def publish_item(copc_file: str, monkeypatch: pytest.MonkeyPatch, odr: Path, asset_checksum: str = "1220aa") -> None:
+    odr.mkdir()
+    published = create_item_stac(copc_file, monkeypatch, asset_checksum=asset_checksum)
+    (odr / "BY16_5000_0410.json").write_text(json.dumps(published), encoding="utf-8")
+
+
+def test_a_resupply_of_an_unchanged_file_keeps_the_published_dates(
+    copc_file: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    publish_item(copc_file, monkeypatch, tmp_path / "odr")
+
+    stac = create_item_stac(
+        copc_file, monkeypatch, asset_checksum="1220aa", current_datetime=RESUPPLY_NOW, odr_url=str(tmp_path / "odr")
+    )
+
+    assert stac["properties"]["created"] == NOW
+    assert stac["properties"]["updated"] == NOW
+    assert stac["properties"]["processing:datetime"] == NOW
+    assert stac["assets"]["data"]["created"] == NOW
+    assert stac["assets"]["data"]["updated"] == NOW
+
+
+def test_a_resupply_of_a_changed_file_keeps_only_the_published_created_dates(
+    copc_file: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    publish_item(copc_file, monkeypatch, tmp_path / "odr")
+
+    stac = create_item_stac(
+        copc_file, monkeypatch, asset_checksum="1220bb", current_datetime=RESUPPLY_NOW, odr_url=str(tmp_path / "odr")
+    )
+
+    assert stac["properties"]["created"] == NOW
+    assert stac["properties"]["updated"] == RESUPPLY_NOW
+    assert stac["properties"]["processing:datetime"] == RESUPPLY_NOW
+    assert stac["assets"]["data"]["created"] == NOW
+    assert stac["assets"]["data"]["updated"] == RESUPPLY_NOW
+
+
+def test_a_resupply_with_changed_metadata_updates_the_item_but_not_the_asset(
+    copc_file: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    publish_item(copc_file, monkeypatch, tmp_path / "odr")
+
+    stac = create_item_stac(
+        copc_file,
+        monkeypatch,
+        asset_checksum="1220aa",
+        current_datetime=RESUPPLY_NOW,
+        end_datetime="2024-03-01T00:00:00Z",
+        odr_url=str(tmp_path / "odr"),
+    )
+
+    assert stac["properties"]["created"] == NOW
+    assert stac["properties"]["updated"] == RESUPPLY_NOW
+    assert stac["assets"]["data"]["updated"] == NOW
+
+
+def test_a_resupply_of_a_new_tile_creates_a_new_item(copc_file: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / "odr").mkdir()
+
+    stac = create_item_stac(
+        copc_file, monkeypatch, asset_checksum="1220aa", current_datetime=RESUPPLY_NOW, odr_url=str(tmp_path / "odr")
+    )
+
+    assert stac["properties"]["created"] == RESUPPLY_NOW
+    assert stac["properties"]["updated"] == RESUPPLY_NOW
+    assert stac["assets"]["data"]["created"] == RESUPPLY_NOW

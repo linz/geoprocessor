@@ -60,6 +60,12 @@ def get_args_parser() -> CommonArgumentParser:
         default="",
         help='CRS of the source point clouds, e.g. "EPSG:2193+7839". Defaults to NZTM2000 + NZVD2016 if empty.',
     )
+    parser.add_argument(
+        "--odr-url",
+        dest="odr_url",
+        help="The s3 URL of the published dataset in ODR if this is a re-supply.",
+        required=False,
+    )
     parser.add_argument("--collection-id", dest="collection_id", required=True, help="ID of the STAC Collection.")
     parser.add_argument(
         "--start-datetime",
@@ -283,6 +289,7 @@ def main() -> None:
         current_datetime=current_datetime,
         pdal_version=pdal_version,
         domain=arguments.domain,
+        odr_url=arguments.odr_url,
     )
     output_files = run_pdal_standardise_copc(
         tiles,

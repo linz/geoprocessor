@@ -1,3 +1,5 @@
+import json
+import os
 from dataclasses import dataclass
 from importlib.metadata import version
 
@@ -12,6 +14,7 @@ from geoprocessor_stac.base_item import (
     create_processing,
     get_commit_url,
 )
+from geoprocessor_stac.json_codec import dict_to_json_bytes
 from geoprocessor_stac.linz_wording import LAND
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 from linz_logger import get_log
@@ -31,6 +34,8 @@ class ItemSettings:
     pdal_version: str
     domain: str = LAND
     """the dataset domain, `land` or `coastal`, which decides the class names"""
+    odr_url: str | None = None
+    """the folder of the published dataset, if this is a re-supply"""
 
 
 def create_item(
@@ -86,6 +91,39 @@ def create_item(
     item.update_datetime(settings.start_datetime, settings.end_datetime)
     item.update_spatial(stats.geometry_wgs84, stats.bbox_wgs84)
     item.add_collection(settings.collection_id)
+    if settings.odr_url:
+        keep_published_dates(item, settings.odr_url)
 
     get_log().info("Point cloud Item created", path=asset_path)
     return item
+
+
+def keep_published_dates(item: STACItem, odr_url: str) -> None:
+    """On a re-supply, keep the dates of the published Item, as raster does.
+
+    The `created` dates are always kept. If the COPC file is unchanged (same `file:checksum`), the asset `updated` and
+    the `processing:*` fields are kept too, and the Item `updated` is kept unless other metadata changed.
+
+    Args:
+        item: the new Item
+        odr_url: the folder of the published dataset
+    """
+    try:
+        published = json.loads(fs.read(os.path.join(odr_url, f"{item.stac['id']}.json")))
+    except fs.NoSuchFileError:
+        get_log().info(f"No Item is published for ID: {item.stac['id']}")
+        return
+    properties = item.stac["properties"]
+    asset = item.stac["assets"]["data"]
+    published_asset = published["assets"]["data"]
+    properties["created"] = published["properties"]["created"]
+    asset["created"] = published_asset["created"]
+    if asset["file:checksum"] != published_asset["file:checksum"]:
+        return
+
+    current_datetime = properties["updated"]
+    asset["updated"] = published_asset["updated"]
+    properties.update({key: value for key, value in published["properties"].items() if key.startswith("processing:")})
+    properties["updated"] = published["properties"]["updated"]
+    if json.loads(dict_to_json_bytes(item.stac)) != published:  # some of the metadata has changed
+        properties["updated"] = current_datetime
