@@ -92,6 +92,8 @@ def _get_object_body(path: str, needs_credentials: bool = False, s3_client: S3Cl
     Args:
         path: The AWS S3 path to the file to read.
         needs_credentials: Tells if credentials are needed. Defaults to False.
+        s3_client: an `s3` client to reuse, e.g. from `s3_client_for`. Defaults to a new client.
+            Not used when credentials are needed: a client with credentials is made instead.
 
     Raises:
         ClientError
@@ -128,6 +130,7 @@ def read(path: str, needs_credentials: bool = False, s3_client: S3Client | None 
     Args:
         path: The AWS S3 path to the file to read.
         needs_credentials:  Tells if credentials are needed. Defaults to False.
+        s3_client: an `s3` client to reuse, e.g. from `s3_client_for`. Defaults to a new client.
 
     Raises:
         ClientError
