@@ -83,11 +83,15 @@ def _to_bbox(bounds: dict[str, float], decimal_places: int | None = None) -> Bou
 
 
 def _to_2d_polygon(boundary: dict[str, Any]) -> GeojsonPolygon:
-    """PDAL gives the boundary corners with heights (x, y, z); STAC geometry is 2D, rounded to `WGS84_DECIMAL_PLACES`."""
+    """PDAL gives the boundary corners with heights (x, y, z); STAC geometry is 2D, rounded to `WGS84_DECIMAL_PLACES`.
+
+    PDAL lists the corners clockwise, so they are reversed: GeoJSON exterior rings are counterclockwise
+    (https://datatracker.ietf.org/doc/html/rfc7946#section-3.1.6), like the raster Items.
+    """
     return {
         "type": "Polygon",
         "coordinates": [
-            [[round(x, WGS84_DECIMAL_PLACES), round(y, WGS84_DECIMAL_PLACES)] for x, y, *_ in ring]
+            [[round(x, WGS84_DECIMAL_PLACES), round(y, WGS84_DECIMAL_PLACES)] for x, y, *_ in ring[::-1]]
             for ring in boundary["coordinates"]
         ],
     }

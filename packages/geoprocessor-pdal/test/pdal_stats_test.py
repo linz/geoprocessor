@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import pytest
 from geoprocessor_pdal.pdal_stats import get_pdal_stats, parse_pdal_stats, pdal_stats_command
+from shapely.geometry import Polygon
 
 # Real `pdal info` output (PDAL 2.10.2) for 500 made-up points: 263 ground (2) and 237 building (6), in NZTM2000.
 PDAL_INFO_FILE = Path(__file__).parent / "data" / "pdal_info_stats.json"
@@ -43,6 +44,12 @@ def test_parse_pdal_stats_drops_the_heights_from_the_geometry(pdal_info: dict[st
     assert geometry["type"] == "Polygon"
     assert all(len(position) == 2 for position in geometry["coordinates"][0])
     assert geometry["coordinates"][0][0] == geometry["coordinates"][0][-1]
+
+
+def test_parse_pdal_stats_lists_the_geometry_corners_counterclockwise(pdal_info: dict[str, Any]) -> None:
+    geometry = parse_pdal_stats(pdal_info).geometry_wgs84
+
+    assert Polygon(geometry["coordinates"][0]).exterior.is_ccw
 
 
 def test_parse_pdal_stats_rounds_the_wgs84_geometry(pdal_info: dict[str, Any]) -> None:
