@@ -2,7 +2,6 @@ import json
 import os
 import sys
 import tempfile
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import partial
 from multiprocessing import Pool
@@ -23,26 +22,10 @@ from geoprocessor_common.files.fs import copy, exists, write
 from geoprocessor_common.log.time_helper import time_in_ms
 from geoprocessor_pdal.pdal_commands import PDALExecutionException, get_pdal_version, pdal_merge_copc
 from geoprocessor_pdal.pdal_stats import get_pdal_stats
-from geoprocessor_pointcloud.stac.create_item import create_item
+from geoprocessor_pointcloud.stac.create_item import ItemSettings, create_item
 from geoprocessor_stac.json_codec import dict_to_json_bytes
 from geoprocessor_stac.linz_wording import DATA_DOMAINS, LAND
 from linz_logger import get_log
-
-
-@dataclass(frozen=True)
-class ItemSettings:
-    """What every STAC Item of a run shares."""
-
-    collection_id: str
-    start_datetime: str
-    """start of the capture, RFC 3339 UTC, e.g. "2023-12-31T11:00:00Z" """
-    end_datetime: str
-    """end of the capture, RFC 3339 UTC"""
-    current_datetime: str
-    """when the run started, used for every `created`, `updated` and `processing:datetime`"""
-    pdal_version: str
-    domain: str = LAND
-    """the dataset domain, `land` or `coastal`, which decides the class names"""
 
 
 def get_args_parser() -> CommonArgumentParser:
@@ -145,13 +128,8 @@ def write_item(
         copc_file,
         tile_name,
         get_pdal_stats(read_from),
-        settings.start_datetime,
-        settings.end_datetime,
-        settings.collection_id,
-        settings.pdal_version,
-        settings.current_datetime,
+        settings,
         asset_checksum=multihash_from_path(local_copc_file) if local_copc_file else None,
-        domain=settings.domain,
     )
     write(item_file, dict_to_json_bytes(item.stac), content_type=ContentType.GEOJSON.value)
     get_log().info("stac_saved", path=item_file)

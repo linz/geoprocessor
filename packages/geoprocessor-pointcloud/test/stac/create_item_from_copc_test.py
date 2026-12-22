@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 from geoprocessor_common.files import fs
 from geoprocessor_pdal.pdal_stats import PointCloudStats
-from geoprocessor_pointcloud.stac.create_item import create_item
+from geoprocessor_pointcloud.stac.create_item import ItemSettings, create_item
 from geoprocessor_stac.util.stac_extensions import StacExtensions
 
 NOW = "2026-12-09T00:00:00Z"
@@ -64,13 +64,15 @@ def create_item_stac(
         copc_file,
         "BY16_5000_0410",
         stats,
-        start_datetime="2024-01-01T00:00:00Z",
-        end_datetime="2024-02-01T00:00:00Z",
-        collection_id="01HQRJ",
-        pdal_version="pdal 2.10.2",
-        current_datetime=NOW,
+        ItemSettings(
+            collection_id="01HQRJ",
+            start_datetime="2024-01-01T00:00:00Z",
+            end_datetime="2024-02-01T00:00:00Z",
+            current_datetime=NOW,
+            pdal_version="pdal 2.10.2",
+            domain=domain,
+        ),
         asset_checksum=asset_checksum,
-        domain=domain,
     )
     stac: dict[str, Any] = {**item.stac}
     return stac

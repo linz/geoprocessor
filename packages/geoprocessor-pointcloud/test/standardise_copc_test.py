@@ -12,7 +12,8 @@ from geoprocessor_common.files.checksum import multihash_as_hex
 from geoprocessor_common.files.fs import copy
 from geoprocessor_pdal.pdal_commands import PDALExecutionException
 from geoprocessor_pdal.pdal_stats import PointCloudStats
-from geoprocessor_pointcloud.standardise_copc import ItemSettings, get_args_parser, pdal_standardise_copc
+from geoprocessor_pointcloud.stac.create_item import ItemSettings
+from geoprocessor_pointcloud.standardise_copc import get_args_parser, pdal_standardise_copc
 from moto import mock_aws
 from moto.s3.responses import DEFAULT_REGION_NAME
 from mypy_boto3_s3 import S3Client
