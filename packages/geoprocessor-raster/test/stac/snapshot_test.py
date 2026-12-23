@@ -1,8 +1,5 @@
 """Snapshot tests for the full raster STAC Item and Collection JSON.
 
-These are the safety net for the generic STAC core refactor (TDE-2276): every commit in that
-refactor must keep these passing without editing the saved snapshots.
-
 The saved JSON lives in `test/data/snapshots/`. When a change is *meant* to alter the output,
 regenerate the snapshots and review the diff in git before committing:
 
