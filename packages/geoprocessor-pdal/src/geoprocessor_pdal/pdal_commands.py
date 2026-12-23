@@ -89,6 +89,7 @@ COPC_WRITER_OPTIONS: dict[str, str] = {
     "a_srs": f"EPSG:{EpsgNumber.NZTM_2000}+{EpsgNumber.NZVD_2016}",
     "creation_doy": "0",
     "creation_year": "0",
+    "fixed_seed": "true",
 }
 
 
