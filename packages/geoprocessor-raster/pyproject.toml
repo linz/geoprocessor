@@ -14,7 +14,6 @@ dependencies = [
     "geoprocessor-stac",
     "linz-logger>=0.13.1",
     "numpy",
-    "python-ulid",
     "shapely>=2.0",
 ]
 
