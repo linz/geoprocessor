@@ -20,7 +20,13 @@ def fixture_pdal_info() -> dict[str, Any]:
 
 
 def test_pdal_stats_command_counts_the_classifications() -> None:
-    assert pdal_stats_command == ["info", "--stats", "--schema", "--filters.stats.count=Classification"]
+    assert pdal_stats_command == [
+        "info",
+        "--stats",
+        "--schema",
+        "--filters.stats.count=Classification",
+        "--readers.copc.threads=1",
+    ]
 
 
 def test_parse_pdal_stats_reads_the_point_count(pdal_info: dict[str, Any]) -> None:
