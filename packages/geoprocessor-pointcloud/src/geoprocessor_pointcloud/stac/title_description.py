@@ -2,14 +2,14 @@ from geoprocessor_stac.base_collection import CollectionDict
 from geoprocessor_stac.linz_wording import (
     HUMAN_READABLE_REGIONS,
     LIFECYCLE_SUFFIXES,
-    _capture_years,
-    _combine_with_region,
+    capture_years,
+    combine_with_region,
 )
 
 
 def _format_capture_years(stac: CollectionDict, used_for: str) -> str:
     """The capture years in New Zealand time, e.g. "2024" or "2023-2024"."""
-    start_year, end_year = _capture_years(stac, used_for)
+    start_year, end_year = capture_years(stac, used_for)
     return str(start_year) if start_year == end_year else f"{start_year}-{end_year}"
 
 
@@ -31,7 +31,7 @@ def make_title(stac: CollectionDict, add_title_suffix: bool = True) -> str:
         >>> make_title(stac)
         'Wellington LiDAR Point Cloud (2024) - Draft'
     """
-    region = _combine_with_region(HUMAN_READABLE_REGIONS[stac["linz:region"]], stac.get("linz:geographic_description"))
+    region = combine_with_region(HUMAN_READABLE_REGIONS[stac["linz:region"]], stac.get("linz:geographic_description"))
     suffix = LIFECYCLE_SUFFIXES.get(stac["linz:lifecycle"]) if add_title_suffix else None
     return " ".join(filter(None, [region, "LiDAR Point Cloud", f"({_format_capture_years(stac, 'title')})", suffix]))
 

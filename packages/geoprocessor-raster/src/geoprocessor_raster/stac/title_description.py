@@ -31,8 +31,8 @@ from geoprocessor_stac.linz_wording import (
     DATA_DOMAINS,
     HUMAN_READABLE_REGIONS,
     LIFECYCLE_SUFFIXES,
-    _capture_years,
-    _combine_with_region,
+    capture_years,
+    combine_with_region,
 )
 
 ANY_ORTHO_AERIAL_PHOTOS = {
@@ -121,7 +121,7 @@ def make_title(stac: ImageryCollectionDict, context: RasterCollectionSettings) -
     region = HUMAN_READABLE_REGIONS[stac["linz:region"]]
 
     # format date
-    start_year, end_year = _capture_years(stac, "title")
+    start_year, end_year = capture_years(stac, "title")
     date = f"({start_year})" if start_year == end_year else f"({start_year}-{end_year})"
 
     # format gsd
@@ -154,7 +154,7 @@ def make_title(stac: ImageryCollectionDict, context: RasterCollectionSettings) -
 
     elif category in {*ELEVATION, INTENSITY}:
         components = [
-            _combine_with_region(region, _combine_with_event(geographic_description, event_name)),
+            combine_with_region(region, _combine_with_event(geographic_description, event_name)),
             DATA_DOMAINS[context.domain],
             "LiDAR",
             gsd_str,
@@ -239,7 +239,7 @@ def _combine_with_event(term: str | None, event_name: str | None) -> str | None:
 
 
 def _get_imagery_description_components(stac: ImageryCollectionDict) -> list[str | None]:
-    start_year, end_year = _capture_years(stac, "description")
+    start_year, end_year = capture_years(stac, "description")
 
     category = stac["linz:geospatial_category"]
     is_ancillary_event = category in ANCILLARY_CATEGORIES and bool(stac.get("linz:event_name"))

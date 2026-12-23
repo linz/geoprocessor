@@ -44,7 +44,7 @@ DATA_DOMAINS = {
 }
 
 
-def _capture_years(stac: CollectionDict, used_for: str) -> tuple[int, int]:
+def capture_years(stac: CollectionDict, used_for: str) -> tuple[int, int]:
     """Get the start and end year of the Collection, in New Zealand time."""
     temporal_extent = extent["temporal"]["interval"] if (extent := stac.get("extent")) else None
     if not temporal_extent:
@@ -54,7 +54,7 @@ def _capture_years(stac: CollectionDict, used_for: str) -> tuple[int, int]:
     return start_year, end_year
 
 
-def _combine_with_region(region: str, term: str | None) -> str:
+def combine_with_region(region: str, term: str | None) -> str:
     """Combine a region with a location term, avoiding repeated region text."""
     if not term:
         return region
