@@ -44,16 +44,16 @@
       "title": "Basemaps WMTS (NZTM2000Quad)"
     },
     {
-      "href": "./BQ31_5000_0102.json",
-      "rel": "item",
-      "type": "application/geo+json",
-      "file:checksum": "12200afdce2ebce8c22c9c4c8e4b289703492ad56c01e6626d843feeee75eae68d4e"
-    },
-    {
       "href": "./BQ31_5000_0101.json",
       "rel": "item",
       "type": "application/geo+json",
       "file:checksum": "12205c417d32f45bb87e9a1903b0288e764009ff58dd3860418dd421613d23d9ef73"
+    },
+    {
+      "href": "./BQ31_5000_0102.json",
+      "rel": "item",
+      "type": "application/geo+json",
+      "file:checksum": "12200afdce2ebce8c22c9c4c8e4b289703492ad56c01e6626d843feeee75eae68d4e"
     }
   ],
   "providers": [

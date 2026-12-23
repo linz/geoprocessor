@@ -150,7 +150,7 @@ def test_merge_items_for_resupply_replaces_items_with_the_same_id() -> None:
     published = [{"id": "a", "v": 1}, {"id": "b", "v": 1}]
     supplied = [{"id": "b", "v": 2}, {"id": "c", "v": 2}]
 
-    assert merge_items_for_resupply(published, supplied) == [{"id": "b", "v": 2}, {"id": "c", "v": 2}, {"id": "a", "v": 1}]
+    assert merge_items_for_resupply(published, supplied) == [{"id": "a", "v": 1}, {"id": "b", "v": 2}, {"id": "c", "v": 2}]
 
 
 def test_fields_go_before_created_and_updated() -> None:

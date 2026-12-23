@@ -272,21 +272,22 @@ def merge_items_for_resupply(
     published_items: list[dict[str, Any]], supplied_items: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
     """Merge the Items of a re-supply with the published ones: a supplied Item replaces the published Item with the
-    same `id`, and the other published Items are kept.
+    same `id`, and the other published Items are kept. The Items are sorted by `id`, like `read_items`.
 
     Args:
         published_items: the Items already published
         supplied_items: the Items of the re-supply
 
     Returns:
-        every Item the re-supplied Collection has
+        every Item the re-supplied Collection has, sorted by `id`
 
     Example:
         >>> [item["id"] for item in merge_items_for_resupply([{"id": "a"}, {"id": "b"}], [{"id": "b"}, {"id": "c"}])]
-        ['b', 'c', 'a']
+        ['a', 'b', 'c']
     """
     supplied_ids = {item["id"] for item in supplied_items}
-    return supplied_items + [item for item in published_items if item["id"] not in supplied_ids]
+    merged = supplied_items + [item for item in published_items if item["id"] not in supplied_ids]
+    return sorted(merged, key=lambda item: str(item["id"]))
 
 
 class NoItemsError(Exception):

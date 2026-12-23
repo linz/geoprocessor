@@ -452,12 +452,12 @@ def test_merge_items_for_resupply(subtests: SubTests) -> None:
 
     with subtests.test("merged items"):
         assert merged_items == [
-            {"type": "Feature", "id": "item_d"},
+            {"type": "Feature", "id": "item_a"},
             {
                 "type": "Feature",
                 "id": "item_b",
                 "properties": {"start_datetime": "2024-09-02T12:00:00Z", "end_datetime": "2024-09-02T12:00:00Z"},
             },
-            {"type": "Feature", "id": "item_a"},
             {"type": "Feature", "id": "item_c"},
+            {"type": "Feature", "id": "item_d"},
         ]

@@ -69,8 +69,6 @@ def create_collection(
         collection.stac.pop("linz:geographic_description", None)
     collection.add_providers(settings.providers)
 
-    items = sorted(items, key=lambda item: str(item["id"]))
-
     for item in items:
         collection.add_item(item)
 
