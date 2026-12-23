@@ -1,3 +1,4 @@
+import os
 from typing import Any
 
 from geoprocessor_raster.stac.capture_area import get_capture_area_description
@@ -6,7 +7,7 @@ from geoprocessor_raster.stac.collection_settings import RasterCollectionSetting
 from geoprocessor_raster.stac.constants import BASEMAPS_CATEGORIES
 from geoprocessor_raster.stac.title_description import make_description, make_title
 from geoprocessor_stac.base_collection import (
-    load_collection_for_resupply,
+    COLLECTION_FILE_NAME,
     merge_items_for_resupply,
     warn_if_delete_existing_items_is_ignored,
 )
@@ -43,13 +44,8 @@ def create_collection(
     """
     if odr_url:
         load_existing_capture_area = not (collection_settings.delete_existing_items or supplied_capture_area)
-        collection = load_collection_for_resupply(
-            odr_url,
-            collection_settings.collection_id,
-            current_datetime,
-            linz_slug=collection_settings.linz_slug,
-            from_file=lambda path: ImageryCollection.from_file(path, load_existing_capture_area),
-        )
+        collection = ImageryCollection.from_file(os.path.join(odr_url, COLLECTION_FILE_NAME), load_existing_capture_area)
+        collection.prepare_for_resupply(collection_settings.collection_id, current_datetime, collection_settings.linz_slug)
         collection.update(collection_settings, current_datetime)
         if not collection_settings.delete_existing_items:
             published_items = collection.get_items_stac()

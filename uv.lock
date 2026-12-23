@@ -507,7 +507,6 @@ dependencies = [
     { name = "geoprocessor-stac" },
     { name = "linz-logger" },
     { name = "numpy" },
-    { name = "python-ulid" },
     { name = "shapely" },
 ]
 
@@ -528,7 +527,6 @@ requires-dist = [
     { name = "geoprocessor-stac", editable = "packages/geoprocessor-stac" },
     { name = "linz-logger", specifier = ">=0.13.1" },
     { name = "numpy" },
-    { name = "python-ulid" },
     { name = "shapely", specifier = ">=2.0" },
 ]
 

@@ -1,3 +1,4 @@
+import os
 from typing import Any
 
 from geoprocessor_pointcloud.stac.collection import PointCloudCollection, make_summaries
@@ -5,7 +6,7 @@ from geoprocessor_pointcloud.stac.collection_settings import PointCloudCollectio
 from geoprocessor_pointcloud.stac.constants import POINT_CLOUD
 from geoprocessor_pointcloud.stac.title_description import make_description, make_title
 from geoprocessor_stac.base_collection import (
-    load_collection_for_resupply,
+    COLLECTION_FILE_NAME,
     merge_items_for_resupply,
     warn_if_delete_existing_items_is_ignored,
 )
@@ -31,13 +32,8 @@ def create_collection(
         the Collection
     """
     if odr_url:
-        collection = load_collection_for_resupply(
-            odr_url,
-            settings.collection_id,
-            current_datetime,
-            from_file=PointCloudCollection.from_file,
-            linz_slug=settings.linz_slug,
-        )
+        collection = PointCloudCollection.from_file(os.path.join(odr_url, COLLECTION_FILE_NAME))
+        collection.prepare_for_resupply(settings.collection_id, current_datetime, settings.linz_slug)
         if not settings.delete_existing_items:
             items = merge_items_for_resupply(collection.get_items_stac(), items)
         collection.reset_items()

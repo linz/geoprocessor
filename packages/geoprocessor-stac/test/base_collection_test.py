@@ -6,7 +6,6 @@ from _pytest.capture import CaptureFixture
 from geoprocessor_common.files.fs import NoSuchFileError
 from geoprocessor_stac.base_collection import (
     STACCollection,
-    load_collection_for_resupply,
     merge_items_for_resupply,
     warn_if_delete_existing_items_is_ignored,
 )
@@ -128,21 +127,23 @@ def test_get_items_stac_of_an_unpublished_collection_is_empty() -> None:
     assert not STACCollection("01HQ", NOW).get_items_stac()
 
 
-def test_load_collection_for_resupply_keeps_id_and_created(tmp_path: str) -> None:
+def test_prepare_for_resupply_keeps_id_and_created(tmp_path: str) -> None:
     STACCollection("01HQ", NOW).write_to(os.path.join(tmp_path, "collection.json"))
 
-    loaded = load_collection_for_resupply(str(tmp_path), "01HQ", "2027-01-01T00:00:00Z", from_file=STACCollection.from_file)
+    loaded = STACCollection.from_file(os.path.join(tmp_path, "collection.json"))
+    loaded.prepare_for_resupply("01HQ", "2027-01-01T00:00:00Z")
 
     assert loaded.stac["id"] == "01HQ"
     assert loaded.stac["created"] == NOW
     assert loaded.stac["updated"] == "2027-01-01T00:00:00Z"
 
 
-def test_load_collection_for_resupply_rejects_another_id(tmp_path: str) -> None:
+def test_prepare_for_resupply_rejects_another_id(tmp_path: str) -> None:
     STACCollection("01HQ", NOW).write_to(os.path.join(tmp_path, "collection.json"))
+    loaded = STACCollection.from_file(os.path.join(tmp_path, "collection.json"))
 
     with pytest.raises(ValueError, match="input=OTHER != existing=01HQ"):
-        load_collection_for_resupply(str(tmp_path), "OTHER", NOW, from_file=STACCollection.from_file)
+        loaded.prepare_for_resupply("OTHER", NOW)
 
 
 def test_merge_items_for_resupply_replaces_items_with_the_same_id() -> None:
@@ -159,13 +160,12 @@ def test_fields_go_before_created_and_updated() -> None:
     assert collection.stac["updated"] == "2025-01-01T00:00:00Z"
 
 
-def test_load_collection_for_resupply_warns_on_slug_mismatch(tmp_path: str, capsys: CaptureFixture[str]) -> None:
+def test_prepare_for_resupply_warns_on_slug_mismatch(tmp_path: str, capsys: CaptureFixture[str]) -> None:
     collection = STACCollection("01HQ", NOW, fields={"linz:slug": "published-slug"})
     collection.write_to(os.path.join(tmp_path, "collection.json"))
 
-    loaded = load_collection_for_resupply(
-        str(tmp_path), "01HQ", NOW, from_file=STACCollection.from_file, linz_slug="other-slug"
-    )
+    loaded = STACCollection.from_file(os.path.join(tmp_path, "collection.json"))
+    loaded.prepare_for_resupply("01HQ", NOW, linz_slug="other-slug")
 
     assert loaded.stac["linz:slug"] == "published-slug"
     assert "Collection LINZ slug mismatch" in capsys.readouterr().out
