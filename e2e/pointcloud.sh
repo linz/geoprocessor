@@ -88,9 +88,6 @@ standardise_copc() {
   check '.metadata | .global_encoding == 1 and .filesource_id == 42 and .creation_year == 2024 and .system_id == "CUSTOM"' \
     <<<"$(metadata /tmp/custom_header.laz)"
 
-  # The day the run starts, as year and day of year (1 for 1 January), to check the COPC file's creation date
-  local start_year start_doy
-  read -r start_year start_doy < <(date --utc '+%Y %-j')
   run standardise-copc "${stac_arguments[@]}" --from-file ./tests/data/copc.json --target /tmp/
 
   # A COPC file per tile, with every point of the tile's source files
@@ -126,11 +123,11 @@ standardise_copc() {
   # Kept: the GPS time type (PDAL also sets the WKT bit, 16), scale and offsets
   check '.metadata | .global_encoding == 17 and .scale_x == 0.001 and .scale_y == 0.001 and .scale_z == 0.001
     and .offset_x == 1700000 and .offset_y == 5600000 and .offset_z == 0' <<<"${custom}"
-  # Replaced, to describe the COPC file. The source's creation date is 2024, day 0.
+  # Replaced, to describe the COPC file. The source's creation date is 2024, day 0; the COPC file's is 0, day 0.
   [[ "$(run pdal --version)" =~ pdal\ ([0-9.]+) ]]
-  check --arg version "${BASH_REMATCH[1]}" --argjson start_year "${start_year}" --argjson start_doy "${start_doy}" '.metadata |
+  check --arg version "${BASH_REMATCH[1]}" '.metadata |
     .filesource_id == 0 and .system_id == "TRANSFORMATION" and .project_id == "00000000-0000-0000-0000-000000000000"
-    and [.creation_year, .creation_doy] >= [$start_year, $start_doy] and (.software_id | startswith("PDAL \($version) "))' \
+    and .creation_year == 0 and .creation_doy == 0 and (.software_id | startswith("PDAL \($version) "))' \
     <<<"${custom}"
 }
 

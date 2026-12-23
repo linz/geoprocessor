@@ -75,8 +75,10 @@ pdal_translate_add_proj_command = get_pdal_command(
 
 # `writers.copc` options used by the merge pipeline, see `get_copc_writer_options()`.
 # `forward` keeps the global encoding (GPS time type), scale, offset and VLRs of the input file. The other header
-# fields describe the reprocessed file: `filesource_id` and `system_id` are set here, and `software_id`, the creation
-# date and `project_id` (all zeros, i.e. unassigned) are left to the writer.
+# fields describe the reprocessed file: `filesource_id` and `system_id` are set here, and `software_id` and
+# `project_id` (all zeros, i.e. unassigned) are left to the writer.
+# The creation date is 0, so converting the same tile on another day gives the same file and checksum: the conversion
+# time is in the STAC Item `processing:datetime`.
 # `a_srs` replaces the CRS of the input file, which may be malformed (see `pdal_translate_add_proj_command`), without
 # reprojecting. It defaults to NZTM2000 + NZVD2016.
 COPC_WRITER_OPTIONS: dict[str, str] = {
@@ -85,6 +87,8 @@ COPC_WRITER_OPTIONS: dict[str, str] = {
     "extra_dims": "all",
     "system_id": "TRANSFORMATION",
     "a_srs": f"EPSG:{EpsgNumber.NZTM_2000}+{EpsgNumber.NZVD_2016}",
+    "creation_doy": "0",
+    "creation_year": "0",
 }
 
 
