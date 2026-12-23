@@ -82,7 +82,7 @@ docker run -v "${HOME}/tmp/:/tmp/:rw" -v "${PWD}/e2e/data:/app/tests/data:ro" ge
 This script merges the LAS/LAZ files of each tile into one [COPC](https://copc.io/) file, and writes a [STAC](https://stacspec.org/) Item file per tile. The input files are passed through a `json` file in the same format as for `standardise-validate`, where `input` is one or several LAS/LAZ files. `--collection-id`, `--start-datetime` and `--end-datetime` are required: they go into the STAC Items.
 
 ```bash
-docker run -v "${HOME}/tmp/:/tmp/:rw" -v "${PWD}/e2e/data:/app/tests/data:ro" geoprocessor/pointcloud standardise-copc --from-file ./tests/data/copc_good_header.json --collection-id 123 --start-datetime 2023-01-01 --end-datetime 2023-01-01 --target /tmp/
+docker run -v "${HOME}/tmp/:/tmp/:rw" -v "${PWD}/e2e/data:/app/tests/data:ro" geoprocessor/pointcloud standardise-copc --from-file ./tests/data/copc_good_header.json --collection-id 456 --start-datetime 2023-01-01 --end-datetime 2023-01-01 --target /tmp/
 ```
 
 - Example: running the `pointcloud-collection-from-items` command
@@ -90,7 +90,7 @@ docker run -v "${HOME}/tmp/:/tmp/:rw" -v "${PWD}/e2e/data:/app/tests/data:ro" ge
 This script reads the STAC Items in a folder and writes their STAC Collection, `collection.json`, next to them. To re-supply a published dataset, add `--odr-url` with the folder of the published dataset: its Collection keeps its ID and `created` date.
 
 ```bash
-docker run -v "${HOME}/tmp/:/tmp/:rw" geoprocessor/pointcloud pointcloud-collection-from-items --uri /tmp/ --collection-id 123 --region wellington --lifecycle ongoing --linz-slug wellington_2023 --producer "Aerial Surveys" --licensor "Wellington City Council"
+docker run -v "${HOME}/tmp/:/tmp/:rw" geoprocessor/pointcloud pointcloud-collection-from-items --uri /tmp/ --collection-id 456 --region wellington --lifecycle ongoing --linz-slug wellington_2023 --producer "Aerial Surveys" --licensor "Wellington City Council"
 ```
 
 Run `docker run geoprocessor/pointcloud <command> --help` to get the list of the expected arguments.
