@@ -5,8 +5,10 @@ import pytest
 from _pytest.capture import CaptureFixture
 from geoprocessor_common.files.fs import NoSuchFileError
 from geoprocessor_stac.base_collection import (
+    NoItemsError,
     STACCollection,
     merge_items_for_resupply,
+    read_items,
     warn_if_delete_existing_items_is_ignored,
 )
 from geoprocessor_stac.base_item import STACItem
@@ -178,3 +180,30 @@ def test_warn_if_delete_existing_items_is_ignored(capsys: CaptureFixture[str]) -
     warn_if_delete_existing_items_is_ignored(True, "s3://nz-imagery/wellington/dataset/")
     warn_if_delete_existing_items_is_ignored(False, None)
     assert "--delete-all-existing-items is ignored" not in capsys.readouterr().out
+
+
+def write_item(path: str, id_: str, collection_id: str) -> None:
+    item = make_item(id_, NOW, NOW, [174.0, -41.0, 175.0, -40.0])
+    item["collection"] = collection_id
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(item, file)
+
+
+def test_read_items_keeps_only_the_items_of_the_collection_sorted_by_id(tmp_path: str) -> None:
+    write_item(os.path.join(tmp_path, "b.json"), "b", "01HQ")
+    write_item(os.path.join(tmp_path, "a.json"), "a", "01HQ")
+    write_item(os.path.join(tmp_path, "other.json"), "other", "OTHER")
+    STACCollection("01HQ", NOW).write_to(os.path.join(tmp_path, "collection.json"))
+    with open(os.path.join(tmp_path, "not-an-item.json"), "w", encoding="utf-8") as file:
+        json.dump({"type": "FeatureCollection"}, file)
+
+    items = read_items(str(tmp_path), "01HQ", concurrency=2)
+
+    assert [item["id"] for item in items] == ["a", "b"]
+
+
+def test_read_items_raises_when_no_item_belongs_to_the_collection(tmp_path: str) -> None:
+    write_item(os.path.join(tmp_path, "other.json"), "other", "OTHER")
+
+    with pytest.raises(NoItemsError):
+        read_items(str(tmp_path), "01HQ", concurrency=1)
