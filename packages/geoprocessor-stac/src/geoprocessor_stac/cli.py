@@ -11,9 +11,7 @@ def add_collection_arguments(parser: CommonArgumentParser) -> None:
 
     topo-workflows passes these by name, so keep their names and defaults as they are.
     """
-    parser.add_argument(
-        "--uri", dest="uri", required=True, help="Folder (S3 or local) of the Items, where the Collection is written."
-    )
+    parser.add_argument("--uri", dest="uri", required=True, help="Folder of the Items, where the Collection is written.")
     parser.add_argument("--collection-id", dest="collection_id", required=True, help="ID of the STAC Collection.")
     parser.add_argument(
         "--odr-url",
