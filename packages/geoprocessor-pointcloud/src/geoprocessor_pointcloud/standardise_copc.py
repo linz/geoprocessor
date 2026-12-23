@@ -127,9 +127,7 @@ def is_same_file(path_a: str, path_b: str) -> bool:
     return os.path.realpath(path_a) == os.path.realpath(path_b)
 
 
-def write_item(
-    copc_file: str, tile_name: str, item_file: str, settings: ItemSettings, local_copc_file: str | None = None
-) -> None:
+def write_item(copc_file: str, tile_name: str, item_file: str, settings: ItemSettings, local_copc_file: str) -> None:
     """Write the STAC Item of a COPC file.
 
     Args:
@@ -139,13 +137,12 @@ def write_item(
         settings: what every Item of the run shares
         local_copc_file: a local copy of the COPC file, read instead of `copc_file` so it is not downloaded again
     """
-    read_from = local_copc_file or copc_file
     item = create_item(
         copc_file,
         tile_name,
-        get_pdal_stats(read_from),
+        get_pdal_stats(local_copc_file),
         settings,
-        asset_checksum=multihash_from_path(local_copc_file) if local_copc_file else None,
+        asset_checksum=multihash_from_path(local_copc_file),
     )
     write(item_file, dict_to_json_bytes(item.stac), content_type=ContentType.GEOJSON.value)
     get_log().info("stac_saved", path=item_file)
