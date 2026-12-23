@@ -82,6 +82,16 @@ def get_args_parser() -> CommonArgumentParser:
         help="End date of the capture, in format YYYY-MM-DD.",
     )
     parser.add_argument(
+        "--current-datetime",
+        dest="current_datetime",
+        help=(
+            "The datetime to be used as current datetime in the metadata. "
+            "Format: RFC 3339 UTC datetime, `YYYY-MM-DDThh:mm:ssZ`."
+        ),
+        required=False,
+        default=datetime.now(timezone.utc).strftime(RFC_3339_DATETIME_FORMAT),
+    )
+    parser.add_argument(
         "--domain",
         dest="domain",
         help="Dataset domain. Coastal datasets also name the 3D Coastal Mapping point classes.",
@@ -259,7 +269,6 @@ def run_pdal_standardise_copc(
 
 def main() -> None:
     start_time = time_in_ms()
-    current_datetime = datetime.now(timezone.utc).strftime(RFC_3339_DATETIME_FORMAT)
     arguments_parser = get_args_parser()
     arguments = arguments_parser.parse_args()
     source_crs = arguments.source_crs.strip() or None
@@ -286,7 +295,7 @@ def main() -> None:
         collection_id=arguments.collection_id,
         start_datetime=format_rfc_3339_nz_midnight_datetime_string(arguments.start_datetime),
         end_datetime=format_rfc_3339_nz_midnight_datetime_string(arguments.end_datetime),
-        current_datetime=current_datetime,
+        current_datetime=arguments.current_datetime,
         pdal_version=pdal_version,
         domain=arguments.domain,
         odr_url=arguments.odr_url,
