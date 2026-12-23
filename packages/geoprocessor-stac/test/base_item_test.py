@@ -50,6 +50,15 @@ def test_add_asset_with_a_checksum_adds_the_file_extension_once() -> None:
     assert item.stac["stac_extensions"] == [StacExtensions.file.value]
 
 
+def test_add_asset_without_a_file_field_adds_no_extension() -> None:
+    item = STACItem("a", NOW)
+
+    item.add_asset("thumbnail", {"href": "./a.png", "type": "image/png"})
+
+    assert item.stac["assets"]["thumbnail"] == {"href": "./a.png", "type": "image/png"}
+    assert not item.stac["stac_extensions"]
+
+
 def test_create_processing_has_the_software_and_the_geoprocessor_version(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIT_HASH", "abc123")
     monkeypatch.setenv("GIT_VERSION", "v11.3.0")
