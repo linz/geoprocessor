@@ -63,7 +63,9 @@ class PointCloudStats:
 
 
 # `--stats` reads every point. `filters.stats.count` adds the number of points for each Classification value (`bins`).
-pdal_stats_command = get_pdal_command("info", ["--stats", "--schema", "--filters.stats.count=Classification", "--readers.copc.threads=1"])
+pdal_stats_command = get_pdal_command(
+    "info", ["--stats", "--schema", "--filters.stats.count=Classification", "--readers.copc.threads=1"]
+)
 
 
 WGS84_DECIMAL_PLACES = 8
