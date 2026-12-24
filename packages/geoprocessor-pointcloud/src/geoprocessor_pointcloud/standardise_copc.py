@@ -161,8 +161,8 @@ def pdal_standardise_copc(  # pylint: disable=too-many-locals
     The COPC file keeps every point of the source files and their extra dimensions. Its header keeps the global encoding
     (GPS time type), scale and offsets of the source files where they all have the same value (the writer's defaults
     otherwise), and the VLRs of every source file. The rest of the header describes the COPC file: the system ID is
-    `TRANSFORMATION`, the software ID is the PDAL version, the creation date is the day of the conversion, and the File
-    Source ID and Project ID are unassigned (zero). See `COPC_WRITER_OPTIONS`.
+    `TRANSFORMATION`, the software ID is the PDAL version and the File Source ID and Project ID are unassigned (zero).
+    See `COPC_WRITER_OPTIONS`.
 
     Args:
         tile: the tile name (`output`) and the files to merge into it (`inputs`, S3 or local).
