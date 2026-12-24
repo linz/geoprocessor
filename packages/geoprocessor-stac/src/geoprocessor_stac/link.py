@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import NotRequired, TypedDict
 
 from geoprocessor_common.files import checksum
 from geoprocessor_stac.util.media_type import StacMediaType
@@ -19,6 +20,13 @@ class Relation(str, Enum):
         return self.value
 
 
+LinkDict = TypedDict(
+    "LinkDict",
+    {"href": str, "rel": str, "type": str, "title": NotRequired[str], "file:checksum": NotRequired[str]},
+)
+"""A STAC Link Object. A product adds its own fields, e.g. `wmts:layer` on a raster Basemaps link."""
+
+
 # pylint: disable=too-few-public-methods
 class Link:
     """Represents a STAC Link Object (https://github.com/radiantearth/stac-spec/blob/master/commons/links.md#link-object).
@@ -31,7 +39,7 @@ class Link:
         It assumes using the STAC `file` extension.
     """
 
-    stac: dict[str, str]
+    stac: LinkDict
 
     def __init__(self, path: str, rel: Relation, media_type: StacMediaType, file_content: bytes | None = None) -> None:
         self.stac = {

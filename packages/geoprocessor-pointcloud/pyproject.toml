@@ -10,11 +10,13 @@ requires-python = "~=3.15.2"
 dependencies = [
     "geoprocessor-common",
     "geoprocessor-pdal",
+    "geoprocessor-stac",
     "linz-logger>=0.13.1",
 ]
 
 [project.scripts]
 fix-laz-header = "geoprocessor_pointcloud.fix_laz_header:main"
+pointcloud-collection-from-items = "geoprocessor_pointcloud.collection_from_items:main"
 standardise-copc = "geoprocessor_pointcloud.standardise_copc:main"
 
 [dependency-groups]
@@ -36,3 +38,4 @@ package = true
 [tool.uv.sources]
 geoprocessor-common = { workspace = true }
 geoprocessor-pdal = { workspace = true }
+geoprocessor-stac = { workspace = true }

@@ -86,12 +86,14 @@ def upload(source_path: str, destination: str, content_type: str | None = None) 
     return file_multihash
 
 
-def _get_object_body(path: str, needs_credentials: bool = False) -> StreamingBody:
+def _get_object_body(path: str, needs_credentials: bool = False, s3_client: S3Client | None = None) -> StreamingBody:
     """Get the body of a file on a AWS S3 bucket as a stream.
 
     Args:
         path: The AWS S3 path to the file to read.
         needs_credentials: Tells if credentials are needed. Defaults to False.
+        s3_client: an `s3` client to reuse, e.g. from `s3_client_for`. Defaults to a new client.
+            Not used when credentials are needed: a client with credentials is made instead.
 
     Raises:
         ClientError
@@ -100,7 +102,7 @@ def _get_object_body(path: str, needs_credentials: bool = False) -> StreamingBod
         The body of the object, to be read by the caller.
     """
     bucket, key = parse_path(path)
-    s3_client: S3Client = client("s3")
+    s3_client = s3_client or client("s3")
 
     try:
         if needs_credentials:
@@ -122,12 +124,13 @@ def _get_object_body(path: str, needs_credentials: bool = False) -> StreamingBod
         raise
 
 
-def read(path: str, needs_credentials: bool = False) -> bytes:
+def read(path: str, needs_credentials: bool = False, s3_client: S3Client | None = None) -> bytes:
     """Read a file on a AWS S3 bucket.
 
     Args:
         path: The AWS S3 path to the file to read.
         needs_credentials:  Tells if credentials are needed. Defaults to False.
+        s3_client: an `s3` client to reuse, e.g. from `s3_client_for`. Defaults to a new client.
 
     Raises:
         ClientError
@@ -136,7 +139,7 @@ def read(path: str, needs_credentials: bool = False) -> bytes:
         The file in bytes.
     """
     start_time = time_in_ms()
-    with _get_object_body(path, needs_credentials) as body:
+    with _get_object_body(path, needs_credentials, s3_client) as body:
         file: bytes = body.read()
     get_log().debug("read_s3_success", path=path, duration=time_in_ms() - start_time)
     return file

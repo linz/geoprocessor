@@ -2,16 +2,29 @@ import json
 import os
 import sys
 import tempfile
+from datetime import datetime, timezone
 from functools import partial
 from multiprocessing import Pool
 
 from geoprocessor_common.aws.aws_helper import is_s3
-from geoprocessor_common.cli.cli_helper import InputParameterError, TileFiles, load_input_files, str_to_positive_int
+from geoprocessor_common.cli.cli_helper import (
+    InputParameterError,
+    TileFiles,
+    load_input_files,
+    str_to_positive_int,
+    valid_date,
+)
 from geoprocessor_common.cli.common_args import CommonArgumentParser
+from geoprocessor_common.datetimes import RFC_3339_DATETIME_FORMAT, format_rfc_3339_nz_midnight_datetime_string
+from geoprocessor_common.files.checksum import multihash_from_path
 from geoprocessor_common.files.files_helper import ContentType
 from geoprocessor_common.files.fs import copy, exists, write
 from geoprocessor_common.log.time_helper import time_in_ms
 from geoprocessor_pdal.pdal_commands import PDALExecutionException, get_pdal_version, pdal_merge_copc
+from geoprocessor_pdal.pdal_stats import get_pdal_stats
+from geoprocessor_pointcloud.stac.create_item import ItemSettings, create_item
+from geoprocessor_stac.json_codec import dict_to_json_bytes
+from geoprocessor_stac.linz_wording import DATA_DOMAINS, LAND
 from linz_logger import get_log
 
 
@@ -48,6 +61,44 @@ def get_args_parser() -> CommonArgumentParser:
         help='CRS of the source point clouds, e.g. "EPSG:2193+7839". Defaults to NZTM2000 + NZVD2016 if empty.',
     )
     parser.add_argument(
+        "--odr-url",
+        dest="odr_url",
+        help="The s3 URL of the published dataset in ODR if this is a re-supply.",
+        required=False,
+    )
+    parser.add_argument("--collection-id", dest="collection_id", required=True, help="ID of the STAC Collection.")
+    parser.add_argument(
+        "--start-datetime",
+        dest="start_datetime",
+        required=True,
+        type=valid_date,
+        help="Start date of the capture, in format YYYY-MM-DD.",
+    )
+    parser.add_argument(
+        "--end-datetime",
+        dest="end_datetime",
+        required=True,
+        type=valid_date,
+        help="End date of the capture, in format YYYY-MM-DD.",
+    )
+    parser.add_argument(
+        "--current-datetime",
+        dest="current_datetime",
+        help=(
+            "The datetime to be used as current datetime in the metadata. "
+            "Format: RFC 3339 UTC datetime, `YYYY-MM-DDThh:mm:ssZ`."
+        ),
+        required=False,
+        default=datetime.now(timezone.utc).strftime(RFC_3339_DATETIME_FORMAT),
+    )
+    parser.add_argument(
+        "--domain",
+        dest="domain",
+        help="Dataset domain. Coastal datasets also name the 3D Coastal Mapping point classes.",
+        default=LAND,
+        choices=DATA_DOMAINS.keys(),
+    )
+    parser.add_argument(
         "--concurrency",
         dest="concurrency",
         type=str_to_positive_int,
@@ -76,23 +127,46 @@ def is_same_file(path_a: str, path_b: str) -> bool:
     return os.path.realpath(path_a) == os.path.realpath(path_b)
 
 
-def pdal_standardise_copc(
+def write_item(copc_file: str, tile_name: str, item_file: str, settings: ItemSettings, local_copc_file: str) -> None:
+    """Write the STAC Item of a COPC file.
+
+    Args:
+        copc_file: path of the COPC file in its final place (S3 or local), which the Item `href` points to
+        tile_name: the tile name, used as the Item id
+        item_file: path of the Item JSON file to write
+        settings: what every Item of the run shares
+        local_copc_file: a local copy of the COPC file, read instead of `copc_file` so it is not downloaded again
+    """
+    item = create_item(
+        copc_file,
+        tile_name,
+        get_pdal_stats(local_copc_file),
+        settings,
+        asset_checksum=multihash_from_path(local_copc_file),
+    )
+    write(item_file, dict_to_json_bytes(item.stac), content_type=ContentType.GEOJSON.value)
+    get_log().info("stac_saved", path=item_file)
+
+
+def pdal_standardise_copc(  # pylint: disable=too-many-locals
     tile: TileFiles,
+    settings: ItemSettings,
     target: str = "/tmp/",
     force: bool = False,
     source_crs: str | None = None,
 ) -> str:
     """Merge the LAS/LAZ files of a tile into one COPC file (LAS 1.4) named after the tile, replacing their CRS with
-    `source_crs` without reprojecting.
+    `source_crs` without reprojecting, and write its STAC Item (`<tile>.json`) next to it.
 
     The COPC file keeps every point of the source files and their extra dimensions. Its header keeps the global encoding
     (GPS time type), scale and offsets of the source files where they all have the same value (the writer's defaults
     otherwise), and the VLRs of every source file. The rest of the header describes the COPC file: the system ID is
-    `TRANSFORMATION`, the software ID is the PDAL version, the creation date is the day of the conversion, and the File
-    Source ID and Project ID are unassigned (zero). See `COPC_WRITER_OPTIONS`.
+    `TRANSFORMATION`, the software ID is the PDAL version and the File Source ID and Project ID are unassigned (zero).
+    See `COPC_WRITER_OPTIONS`.
 
     Args:
         tile: the tile name (`output`) and the files to merge into it (`inputs`, S3 or local).
+        settings: what every STAC Item of the run shares.
         target: path where the output files need to be saved to. Defaults to "/tmp/".
         force: overwrite existing output file. Defaults to False.
         source_crs: CRS of the source files, e.g. "EPSG:2193+7839". Defaults to NZTM2000 + NZVD2016.
@@ -107,6 +181,7 @@ def pdal_standardise_copc(
     """
     copc_file_name = f"{tile.output}.copc.laz"
     target_file = os.path.join(target, copc_file_name)
+    item_file = os.path.join(target, f"{tile.output}.json")
 
     for source_file in tile.inputs:
         if is_same_file(source_file, target_file):
@@ -118,6 +193,13 @@ def pdal_standardise_copc(
     if exists(target_file):
         if not force:
             get_log().info("Skipping: Output file already exists.", path=target_file)
+            # e.g. the COPC file was written by a run before STAC Items were added
+            if not exists(item_file):
+                with tempfile.TemporaryDirectory() as tmp_path:
+                    # download it once, for both the stats and the checksum
+                    local_copc_file = os.path.join(tmp_path, copc_file_name)
+                    copy(source=target_file, target=local_copc_file)
+                    write_item(target_file, tile.output, item_file, settings, local_copc_file=local_copc_file)
             return target_file
         get_log().info("Overwriting: Output file already exists.", path=target_file)
 
@@ -141,12 +223,16 @@ def pdal_standardise_copc(
 
         # copy back to target location (S3 or local)
         copy(source=tmp_file_out, target=target_file, content_type=ContentType.COPC.value)
+        # after the upload, so the Item never points to a COPC file that is not there
+        write_item(target_file, tile.output, item_file, settings, local_copc_file=tmp_file_out)
 
     return target_file
 
 
 def run_pdal_standardise_copc(
     tiles: list[TileFiles],
+    settings: ItemSettings,
+    *,
     concurrency: int,
     target: str = "/tmp/",
     force: bool = False,
@@ -156,6 +242,7 @@ def run_pdal_standardise_copc(
 
     Args:
         tiles: the tiles to create, each with the files to merge into it
+        settings: what every STAC Item of the run shares
         concurrency: number of tiles to process at the same time
         target: output directory path. Defaults to "/tmp/"
         force: overwrite existing files. Defaults to False.
@@ -167,7 +254,7 @@ def run_pdal_standardise_copc(
     with Pool(concurrency) as p:
         results = list(
             p.map(
-                partial(pdal_standardise_copc, target=target, force=force, source_crs=source_crs),
+                partial(pdal_standardise_copc, settings=settings, target=target, force=force, source_crs=source_crs),
                 tiles,
             )
         )
@@ -189,6 +276,10 @@ def main() -> None:
         get_log().error("An error occurred when loading the input file.", error=str(e))
         sys.exit(1)
 
+    if arguments.start_datetime is None or arguments.end_datetime is None:
+        get_log().error("--start-datetime and --end-datetime cannot be empty.")
+        sys.exit(1)
+
     if len(tiles) == 0:
         get_log().info("no_tiles_to_process", action="pdal_standardise_copc", reason="skipped")
         return
@@ -197,8 +288,18 @@ def main() -> None:
 
     get_log().info("pdal_standardise_copc_start", pdalVersion=pdal_version, tileCount=len(tiles), sourceCrs=source_crs)
 
+    settings = ItemSettings(
+        collection_id=arguments.collection_id,
+        start_datetime=format_rfc_3339_nz_midnight_datetime_string(arguments.start_datetime),
+        end_datetime=format_rfc_3339_nz_midnight_datetime_string(arguments.end_datetime),
+        current_datetime=arguments.current_datetime,
+        pdal_version=pdal_version,
+        domain=arguments.domain,
+        odr_url=arguments.odr_url,
+    )
     output_files = run_pdal_standardise_copc(
         tiles,
+        settings,
         concurrency=arguments.concurrency,
         target=arguments.target,
         force=arguments.force,

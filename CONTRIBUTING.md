@@ -190,9 +190,11 @@ test_raises_value_error_for_invalid_path
 Example:
 
 ```text
-stac/imagery/
-          collection.py
+packages/geoprocessor-raster/src/geoprocessor_raster/stac/
+                                                     collection.py
 
-stac/imagery/tests/
-              collection_test.py
+packages/geoprocessor-raster/test/stac/
+                                  collection_test.py
 ```
+
+Test file names must be unique across the repository: mypy checks each test file as a top-level module named after its file. When a name is taken, make it more specific, e.g. `create_imagery_item_test.py`.

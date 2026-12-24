@@ -4,8 +4,9 @@ from importlib.metadata import version
 from geoprocessor_gdal.gdal.gdal_helper import gdal_info
 from geoprocessor_gdal.gdal.gdalinfo import GdalInfo
 from geoprocessor_gdal.tiff.geotiff import get_extents
-from geoprocessor_stac.imagery.create_stac import create_item
-from geoprocessor_stac.imagery.item import ImageryItem, STACProcessingPackage, STACProcessingSoftwareGdal
+from geoprocessor_raster.stac.create_item import create_item
+from geoprocessor_raster.stac.item import ImageryItem, STACProcessingPackage
+from geoprocessor_stac.base_item import STACProcessingSoftwareGdal
 
 
 @dataclass(frozen=True)

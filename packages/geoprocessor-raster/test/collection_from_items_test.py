@@ -4,13 +4,13 @@ from unittest.mock import patch
 
 import pytest
 from boto3 import client
+from generators import any_stac_asset, any_stac_processing
 from geoprocessor_common.files.fs_s3 import write
 from geoprocessor_common.geometry import GeojsonPolygon
 from geoprocessor_raster.collection_from_items import main
-from geoprocessor_stac.imagery.collection_context import CollectionContext
-from geoprocessor_stac.imagery.item import ImageryItem
+from geoprocessor_raster.stac.collection_settings import RasterCollectionSettings
+from geoprocessor_raster.stac.item import ImageryItem
 from geoprocessor_stac.json_codec import dict_to_json_bytes
-from geoprocessor_stac.testing.generators import any_stac_asset, any_stac_processing
 from moto import mock_aws
 from moto.s3.responses import DEFAULT_REGION_NAME
 from pytest import CaptureFixture, raises
@@ -73,8 +73,8 @@ def test_should_fail_to_create_collection_file_without_linz_slug(capsys: Capture
     assert "the following arguments are required: --linz-slug" in capsys.readouterr().err
 
 
-def test_should_reject_a_uri_that_is_not_an_s3_path(fake_collection_context: CollectionContext) -> None:
-    args = base_args(fake_collection_context.linz_slug)
+def test_should_reject_a_uri_that_is_not_an_s3_path(fake_collection_settings: RasterCollectionSettings) -> None:
+    args = base_args(fake_collection_settings.linz_slug)
     args[args.index("--uri") + 1] = "/local/path/"
 
     with raises(Exception, match="uri is not a s3 path"):
@@ -83,7 +83,7 @@ def test_should_reject_a_uri_that_is_not_an_s3_path(fake_collection_context: Col
 
 @mock_aws
 def test_should_fail_with_both_supplied_and_simplified_capture_area(
-    item: ImageryItem, fake_collection_context: CollectionContext, capsys: CaptureFixture[str]
+    item: ImageryItem, fake_collection_settings: RasterCollectionSettings, capsys: CaptureFixture[str]
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -91,7 +91,7 @@ def test_should_fail_with_both_supplied_and_simplified_capture_area(
     write("s3://stacfiles/item.json", dict_to_json_bytes(item.stac))
     write("s3://stacfiles/supplied-capture-area.geojson", dict_to_json_bytes({"type": "FeatureCollection", "features": []}))
 
-    args = base_args(fake_collection_context.linz_slug) + [
+    args = base_args(fake_collection_settings.linz_slug) + [
         "--supplied-capture-area",
         "s3://stacfiles/supplied-capture-area.geojson",
         "--simplified-capture-area",
@@ -106,7 +106,7 @@ def test_should_fail_with_both_supplied_and_simplified_capture_area(
 
 @mock_aws
 def test_should_fail_with_both_supplied_capture_area_and_capture_dates(
-    item: ImageryItem, fake_collection_context: CollectionContext, capsys: CaptureFixture[str]
+    item: ImageryItem, fake_collection_settings: RasterCollectionSettings, capsys: CaptureFixture[str]
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -114,7 +114,7 @@ def test_should_fail_with_both_supplied_capture_area_and_capture_dates(
     write("s3://stacfiles/item.json", dict_to_json_bytes(item.stac))
     write("s3://stacfiles/supplied-capture-area.geojson", dict_to_json_bytes({"type": "FeatureCollection", "features": []}))
 
-    args = base_args(fake_collection_context.linz_slug) + [
+    args = base_args(fake_collection_settings.linz_slug) + [
         "--supplied-capture-area",
         "s3://stacfiles/supplied-capture-area.geojson",
         "--capture-dates",
@@ -129,7 +129,7 @@ def test_should_fail_with_both_supplied_capture_area_and_capture_dates(
 
 @mock_aws
 def test_should_pass_with_empty_supplied_capture_area_and_capture_dates(
-    item: ImageryItem, fake_collection_context: CollectionContext, capsys: CaptureFixture[str]
+    item: ImageryItem, fake_collection_settings: RasterCollectionSettings, capsys: CaptureFixture[str]
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -158,7 +158,7 @@ def test_should_pass_with_empty_supplied_capture_area_and_capture_dates(
     }
     write("s3://stacfiles/capture-dates.geojson", dict_to_json_bytes(capture_dates))
 
-    args = base_args(fake_collection_context.linz_slug) + [
+    args = base_args(fake_collection_settings.linz_slug) + [
         "--supplied-capture-area",
         "",
         "--capture-dates",
@@ -172,7 +172,7 @@ def test_should_pass_with_empty_supplied_capture_area_and_capture_dates(
 
 @mock_aws
 def test_should_pass_with_default_capture_area_arguments_and_capture_dates(
-    item: ImageryItem, fake_collection_context: CollectionContext, capsys: CaptureFixture[str]
+    item: ImageryItem, fake_collection_settings: RasterCollectionSettings, capsys: CaptureFixture[str]
 ) -> None:
     s3_client: S3Client = client("s3", region_name=DEFAULT_REGION_NAME)
     s3_client.create_bucket(Bucket="stacfiles")
@@ -201,7 +201,7 @@ def test_should_pass_with_default_capture_area_arguments_and_capture_dates(
     }
     write("s3://stacfiles/capture-dates.geojson", dict_to_json_bytes(capture_dates))
 
-    args = base_args(fake_collection_context.linz_slug) + [
+    args = base_args(fake_collection_settings.linz_slug) + [
         "--supplied-capture-area",
         "",
         "--simplified-capture-area",
